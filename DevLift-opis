@@ -1,0 +1,43 @@
+DevLift to aplikacja wspierająca użytkowników w monitorowaniu i planowaniu treningów siłowych. Umożliwia tworzenie indywidualnych profili, zapisywanie wyników ćwiczeń, śledzenie postępów oraz wybór gotowych planów treningowych („frameworków”) dopasowanych do celów użytkownika.
+
+Funkcjonalności : 
+Rejestracja/Logowanie i utrzymanie sesji (w tym błędy 404/401/itp) + Wylogowywanie
+Zarządzanie userami i rolami z poziomu admina (role : admin/user)
+Panel Admina (tylko dla roli admin, do zarządzania userami)
+Gotowe plany treningowe (bekowe IT nazwy)
+Tworzenie własnego planu treningowego (lista cwiczen gotowych + mozliwosc dodania swojego cwiczenia (+notka docwiczenia))
+Zapisywanie treningow (jaki plan/jakie cwiczenia wykonano, data, wyniki (serie, ciezar), objetosc serii, serie wstepne)
+Przegladanie statsytyk (wykres progresu (cwiczenia && objetosc), liczba treningow, ostatni trening, wszystkie treningi podglad, dynamiczne zwiekszanie ciezaru, waga, zrost, wiek)
+Eksport danych do csv/pdf
+Motywy (Jasny, Ciemny, ForWomen [rozowy])
+
+Technologie : 
+- Docker
+- GIT
+- HTML, CSS, JS + Fetch API
+- PHP OOP
+- Postgre SQL
+- Architektura MVC lub Front/Back, raczej zostajemy przy mvc bo juz mamy szablon
+- Responsywność (CSS Media Queries)
+
+1. Ekran startowy 
+- rejestracja
+- logowanie
+
+1a)
+- formularz rejestracyjny (zapis do bd, itd, imie, nazwisko, username, password, waga, wiek, wzrost, plec, cel)
+
+1b)
+- logowanie do konta (username + password, odzyskiwanie hasla?)
+
+2. Ekran główny/Dashboard (po zalogowaniu/zarejestrowaniu)
+- Powitanie + nick
+- Kalendarz (podglad) jako przycisk do opcji twoje treningi
+- Opcje : Ustawienia (lewy gorny), Twoje Treningi, Dodaj Trening, Dane Ciała 
+
+3. Ustawienia : przelacznik motywu, zmiana danych, reset hasła
+4. Dane Ciała : (waga, wzrost, przyrosty)  
+5. Dodaj Trening (osobne cwiczenia/gotowy trening (edycja))
+6. Stwórz Trening -> tworzenie treningu z dostepnych cwiczen (nasze cwiczenia) + dodawanie nowe ćwiczenie (moje cwiczenia), wyszukiwarka cwiczen z filtrami, ulubione cwiczenia
+7. Twoje Treningi/Kalendarz : dostep do wszystkich wykonanych treningow, edycja ich, statystyki + wykresy
+
