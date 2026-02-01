@@ -29,7 +29,7 @@ class routing {
         })) return;
 
         if (self::route($method, $path, 'GET', '/api/auth/me$', function() {
-            (new AuthController())->getCurrentUser();
+            (new AuthController())->me();
         })) return;
 
         // Exercise routes - SPECIFIC before GENERIC

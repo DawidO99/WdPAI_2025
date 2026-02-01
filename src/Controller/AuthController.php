@@ -119,6 +119,18 @@ class AuthController extends BaseController {
     }
 
     /**
+     * GET /api/auth/me - Get current user info
+     */
+    public function me(): void {
+        if (!$this->authService->isLoggedIn()) {
+            $this->error("Unauthorized", 401);
+        }
+
+        $user = $this->authService->getCurrentUser();
+        $this->success($user);
+    }
+
+    /**
      * GET /dashboard - Dashboard view (temporary)
      */
     public function dashboard(): void {

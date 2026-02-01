@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevLift - Rejestracja</title>
+    <link rel="stylesheet" href="/public/styles/main.css">
+</head>
+<body data-theme="dark" class="auth-page">
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1>💪 DevLift</h1>
+                <p class="tagline">Commit Your Workout. Refactor Your Body.</p>
+            </div>
+            
+            <form id="registerForm" class="auth-form">
+                <h2>Rejestracja</h2>
+                
+                <div id="errorMessage" class="error-message" style="display: none;"></div>
+                <div id="successMessage" class="success-message" style="display: none;"></div>
+                
+                <div class="form-group">
+                    <label for="username">Nazwa użytkownika:</label>
+                    <input type="text" id="username" name="username" class="form-control" required minlength="3">
+                    <small>Min. 3 znaki, tylko litery, cyfry, - i _</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="email">Email:</label>
+                    <input type="email" id="email" name="email" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Hasło:</label>
+                    <input type="password" id="password" name="password" class="form-control" required minlength="8">
+                    <small>Min. 8 znaków</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="passwordConfirm">Potwierdź hasło:</label>
+                    <input type="password" id="passwordConfirm" name="passwordConfirm" class="form-control" required>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-block">Zarejestruj się</button>
+                
+                <p class="auth-switch">
+                    Masz już konto? <a href="/login">Zaloguj się</a>
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const passwordConfirm = document.getElementById('passwordConfirm').value;
+            const errorDiv = document.getElementById('errorMessage');
+            const successDiv = document.getElementById('successMessage');
+            
+            errorDiv.style.display = 'none';
+            successDiv.style.display = 'none';
+            
+            if (password !== passwordConfirm) {
+                errorDiv.textContent = 'Hasła nie pasują do siebie';
+                errorDiv.style.display = 'block';
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    successDiv.textContent = 'Rejestracja udana! Przekierowywanie...';
+                    successDiv.style.display = 'block';
+                    setTimeout(() => window.location.href = '/login', 2000);
+                } else {
+                    errorDiv.textContent = data.message || 'Błąd rejestracji';
+                    errorDiv.style.display = 'block';
+                }
+            } catch (error) {
+                errorDiv.textContent = 'Błąd połączenia z serwerem';
+                errorDiv.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>

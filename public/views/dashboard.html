@@ -1,14 +1,175 @@
-<!DOCTYPE html> 
-<html lang="en">
+<!DOCTYPE html>
+<html lang="pl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard</title>
-    <link rel="stylesheet" href="public/styles/main.css">
-    <link rel="stylesheet" href="public/styles/dashboard.css">
-    <script src="public/scripts/main.js" defer></script>
-</head>     
-<body>
-    <h1>Dashboard</h1>
+    <title>DevLift - Dashboard</title>
+    <link rel="stylesheet" href="/public/styles/main.css">
+    <link rel="stylesheet" href="/public/styles/dashboard.css">
+</head>
+<body data-theme="dark">
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h1>💪 DevLift</h1>
+                <p class="tagline">Commit Your Workout. Refactor Your Body.</p>
+            </div>
+            <div class="nav-menu">
+                <button class="btn btn-secondary" id="themeToggle">🌙 Motyw</button>
+                <span class="user-info" id="userInfo">Loading...</span>
+                <button class="btn btn-danger" id="logoutBtn">Wyloguj</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container main-content">
+        <section class="stats-section">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">🏋️</div>
+                    <div class="stat-info">
+                        <h3 id="totalWorkouts">0</h3>
+                        <p>Treningi</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📊</div>
+                    <div class="stat-info">
+                        <h3 id="totalVolume">0 kg</h3>
+                        <p>Volume</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📅</div>
+                    <div class="stat-info">
+                        <h3 id="lastWorkout">Brak</h3>
+                        <p>Ostatni</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">⚖️</div>
+                    <div class="stat-info">
+                        <h3 id="currentWeight">--</h3>
+                        <p>Waga</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="actions-section">
+            <div class="action-buttons">
+                <button class="btn btn-primary btn-large" id="startWorkoutBtn">🚀 Rozpocznij Trening</button>
+                <button class="btn btn-secondary btn-large" id="viewExercisesBtn">📖 Ćwiczenia</button>
+                <button class="btn btn-secondary btn-large" id="viewStatsBtn">📈 Statystyki</button>
+            </div>
+        </section>
+
+        <div class="dashboard-grid">
+            <section class="card">
+                <h2>🏃 Ostatnie Treningi</h2>
+                <div id="recentWorkouts" class="workout-list">
+                    <div class="loading">Ładowanie...</div>
+                </div>
+            </section>
+
+            <section class="card">
+                <h2>📋 Plany Treningowe</h2>
+                <button class="btn btn-primary btn-sm" id="createTrainingBtn">+ Nowy</button>
+                <div id="trainingPlans" class="training-list">
+                    <div class="loading">Ładowanie...</div>
+                </div>
+            </section>
+        </div>
+
+        <section class="card">
+            <h2>💪 Postępy</h2>
+            <div id="exerciseProgress" class="progress-grid">
+                <div class="loading">Ładowanie...</div>
+            </div>
+        </section>
+    </div>
+
+    <div class="modal" id="startWorkoutModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🚀 Nowy Trening</h2>
+                <button class="close-btn" onclick="closeModal('startWorkoutModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="startWorkoutForm">
+                    <div class="form-group">
+                        <label>Plan (opcjonalnie):</label>
+                        <select id="workoutTrainingSelect" class="form-control">
+                            <option value="">-- Bez planu --</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Notatki:</label>
+                        <textarea id="workoutNotes" class="form-control" rows="3"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Start!</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="activeWorkoutModal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>💪 Trening</h2>
+                <button class="btn btn-danger btn-sm" id="completeWorkoutBtn">Zakończ</button>
+            </div>
+            <div class="modal-body">
+                <div class="workout-timer">
+                    <span>⏱️ <strong id="workoutTimer">00:00</strong></span>
+                </div>
+                
+                <h3>Dodaj Ćwiczenie</h3>
+                <form id="addExerciseForm" class="inline-form">
+                    <select id="exerciseSelect" class="form-control" required>
+                        <option value="">Wybierz...</option>
+                    </select>
+                    <input type="number" id="exerciseSeries" class="form-control" placeholder="Serie" min="1" required>
+                    <input type="number" id="exerciseWeight" class="form-control" placeholder="kg" min="0" step="0.5" required>
+                    <input type="number" id="exerciseReps" class="form-control" placeholder="Reps" min="1" required>
+                    <button type="submit" class="btn btn-primary">+</button>
+                </form>
+
+                <div id="workoutExercisesList" class="exercise-list">
+                    <p class="text-muted">Dodaj pierwsze ćwiczenie</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="exercisesModal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>📖 Katalog</h2>
+                <button class="close-btn" onclick="closeModal('exercisesModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="text" id="exerciseSearchInput" class="form-control" placeholder="🔍 Szukaj...">
+                
+                <div class="filter-buttons">
+                    <button class="btn btn-sm filter-btn active" data-category="all">Wszystkie</button>
+                    <button class="btn btn-sm filter-btn" data-category="chest">Klatka</button>
+                    <button class="btn btn-sm filter-btn" data-category="back">Plecy</button>
+                    <button class="btn btn-sm filter-btn" data-category="legs">Nogi</button>
+                    <button class="btn btn-sm filter-btn" data-category="shoulders">Barki</button>
+                    <button class="btn btn-sm filter-btn" data-category="biceps">Biceps</button>
+                    <button class="btn btn-sm filter-btn" data-category="triceps">Triceps</button>
+                </div>
+
+                <div id="exercisesList" class="exercises-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2026 DevLift 💪</p>
+    </footer>
+
+    <script src="/public/scripts/main.js"></script>
 </body>
 </html>
