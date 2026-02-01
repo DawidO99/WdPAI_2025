@@ -1,0 +1,199 @@
+<?php
+
+namespace App\Controller;
+
+use App\Service\ExerciseService;
+use App\Service\AuthService;
+use App\Utils\SessionManager;
+
+class ExerciseController extends BaseController {
+    private $exerciseService;
+    private $authService;
+
+    public function __construct() {
+        SessionManager::init();
+        $this->exerciseService = new ExerciseService();
+        $this->authService = new AuthService();
+    }
+
+    /**
+     * GET /api/exercises - Get all exercises (with pagination)
+     */
+    public function getAll(): void {
+        if ($this->getMethod() !== 'GET') {
+            $this->error("Method not allowed", 405);
+        }
+
+        try {
+            $limit = $this->getQuery('limit', 50);
+            $offset = $this->getQuery('offset', 0);
+
+            $limit = min((int)$limit, 100); // Max 100
+            $offset = max((int)$offset, 0);
+
+            $exercises = $this->exerciseService->getAll($limit, $offset);
+            $this->success(['exercises' => $exercises, 'count' => count($exercises)], 200);
+        } catch (\Exception $e) {
+            $this->error($e->getMessage(), 400);
+        }
+    }
+
+    /**
+     * GET /api/exercises/:id - Get exercise by ID
+     */
+    public function getById(int $id): void {
+        if ($this->getMethod() !== 'GET') {
+            $this->error("Method not allowed", 405);
+        }
+
+        try {
+            $exercise = $this->exerciseService->getById($id);
+            
+            if (!$exercise) {
+                $this->error("Exercise not found", 404);
+            }
+
+            $this->success($exercise, 200);
+        } catch (\Exception $e) {
+            $this->error($e->getMessage(), 400);
+        }
+    }
+
+    /**
+     * GET /api/exercises/category/:category - Get exercises by category
+     */
+    public function getByCategory(string $category): void {
+        if ($this->getMethod() !== 'GET') {
+            $this->error("Method not allowed", 405);
+        }
+
+        try {
+            $exercises = $this->exerciseService->getByCategory($category);
+            $this->success(['exercises' => $exercises, 'count' => count($exercises)], 200);
+        } catch (\Exception $e) {
+            $this->error($e->getMessage(), 400);
+        }
+    }
+
+    /**
+     * GET /api/exercises/search - Search exercises
+     */
+    public function search(): void {
+        if ($this->getMethod() !== 'GET') {
+            $this->error("Method not allowed", 405);
+        }
+
+        try {
+            $query = $this->getQuery('q', '');
+            
+            if (empty($query)) {
+                $this->error("Search query required", 400);
+            }
+
+            $exercises = $this->exerciseService->search($query);
+            $this->success(['exercises' => $exercises, 'count' => count($exercises)], 200);
+        } catch (\Exception $e) {
+            $this->error($e->getMessage(), 400);
+        }
+    }
+
+    /**
+     * GET /api/exercises/categories - Get all categories
+     */
+    public function getCategories(): void {
+        if ($this->getMethod() !== 'GET') {
+            $this->error("Method not allowed", 405);
+        }
+
+        try {
+            $categories = $this->exerciseService->getCategories();
+            $this->success(['categories' => $categories], 200);
+        } catch (\Exception $e) {
+            $this->error($e->getMessage(), 400);
+        }
+    }
+
+    /**
+     * POST /api/exercises - Create new exercise (admin only)
+     */
+    public function create(): void {
+        if ($this->getMethod() !== 'POST') {
+            $this->error("Method not allowed", 405);
+        }
+
+        if (!$this->authService->isLoggedIn()) {
+            $this->error("Unauthorized", 401);
+        }
+
+        if (!$this->authService->isAdmin()) {
+            $this->error("Forbidden - admin access required", 403);
+        }
+
+        $data = $this->getJsonBody();
+
+        // Validate required fields
+        if (!isset($data['nazwa']) || !isset($data['kategoria']) || !isset($data['typ'])) {
+            $this->error("Missing required fields: nazwa, kategoria, typ", 400);
+        }
+
+        try {
+            $id = $this->exerciseService->create($data);
+            $this->success(['id' => $id, 'message' => 'Exercise created'], 201);
+        } catch (\Exception $e) {
+            $this->error($e->getMessage(), 400);
+        }
+    }
+
+    /**
+     * PUT /api/exercises/:id - Update exercise (admin only)
+     */
+    public function update(int $id): void {
+        if ($this->getMethod() !== 'PUT') {
+            $this->error("Method not allowed", 405);
+        }
+
+        if (!$this->authService->isLoggedIn()) {
+            $this->error("Unauthorized", 401);
+        }
+
+        if (!$this->authService->isAdmin()) {
+            $this->error("Forbidden - admin access required", 403);
+        }
+
+        $data = $this->getJsonBody();
+
+        try {
+            $this->exerciseService->update($id, $data);
+            $this->success(['message' => 'Exercise updated'], 200);
+        } catch (\Exception $e) {
+            if ($e->getMessage() === "Exercise not found") {
+                $this->error($e->getMessage(), 404);
+            }
+            $this->error($e->getMessage(), 400);
+        }
+    }
+
+    /**
+     * DELETE /api/exercises/:id - Delete exercise (admin only)
+     */
+    public function delete(int $id): void {
+        if ($this->getMethod() !== 'DELETE') {
+            $this->error("Method not allowed", 405);
+        }
+
+        if (!$this->authService->isLoggedIn()) {
+            $this->error("Unauthorized", 401);
+        }
+
+        if (!$this->authService->isAdmin()) {
+            $this->error("Forbidden - admin access required", 403);
+        }
+
+        try {
+            $this->exerciseService->delete($id);
+            $this->success(['message' => 'Exercise deleted'], 200);
+        } catch (\Exception $e) {
+            $this->error($e->getMessage(), 400);
+        }
+    }
+}
