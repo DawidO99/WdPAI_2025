@@ -7,7 +7,7 @@ class BaseController {
     /**
      * JSON response
      */
-    protected function jsonResponse(array $data, int $statusCode = 200): void {
+    protected function jsonResponse(array $data, int $statusCode = 200) {
         http_response_code($statusCode);
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode($data);
@@ -17,7 +17,7 @@ class BaseController {
     /**
      * Success response
      */
-    protected function success($data = null, int $statusCode = 200): void {
+    protected function success($data = null, int $statusCode = 200) {
         $response = [
             'status' => 'success',
             'code' => $statusCode,
@@ -29,7 +29,7 @@ class BaseController {
     /**
      * Error response
      */
-    protected function error(string $message, int $statusCode = 400, array $errors = []): void {
+    protected function error(string $message, int $statusCode = 400, array $errors = []) {
         $response = [
             'status' => 'error',
             'code' => $statusCode,
@@ -119,5 +119,12 @@ class BaseController {
         $token = bin2hex(random_bytes(32));
         $_SESSION[getenv('CSRF_TOKEN_NAME')] = $token;
         return $token;
+    }
+
+    /**
+     * Get current user ID from session
+     */
+    protected function getCurrentUserId() {
+        return $_SESSION['user_id'] ?? null;
     }
 }

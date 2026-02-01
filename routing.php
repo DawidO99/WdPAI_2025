@@ -6,6 +6,8 @@ use App\Utils\SessionManager;
 use App\Controller\AuthController;
 use App\Controller\ExerciseController;
 use App\Controller\TrainingController;
+use App\Controller\WorkoutController;
+use App\Controller\StatsController;
 
 class routing {
     public static function run(string $path) {
@@ -98,6 +100,56 @@ class routing {
 
         if (self::route($method, $path, 'POST', '/api/trainings$', function() {
             (new TrainingController())->create();
+        })) return;
+
+        // Workout routes - SPECIFIC before GENERIC
+        if (self::route($method, $path, 'PUT', '/api/workouts/(\d+)/complete$', function($id) {
+            (new WorkoutController())->completeWorkout((int)$id);
+        })) return;
+
+        if (self::route($method, $path, 'PUT', '/api/workouts/(\d+)/exercises/(\d+)$', function($id, $exerciseId) {
+            (new WorkoutController())->updateExercise((int)$id, (int)$exerciseId);
+        })) return;
+
+        if (self::route($method, $path, 'DELETE', '/api/workouts/(\d+)/exercises/(\d+)$', function($id, $exerciseId) {
+            (new WorkoutController())->removeExercise((int)$id, (int)$exerciseId);
+        })) return;
+
+        if (self::route($method, $path, 'POST', '/api/workouts/(\d+)/exercises$', function($id) {
+            (new WorkoutController())->addExercise((int)$id);
+        })) return;
+
+        if (self::route($method, $path, 'GET', '/api/workouts/(\d+)$', function($id) {
+            (new WorkoutController())->getWorkout((int)$id);
+        })) return;
+
+        if (self::route($method, $path, 'GET', '/api/workouts$', function() {
+            (new WorkoutController())->getMyWorkouts();
+        })) return;
+
+        if (self::route($method, $path, 'POST', '/api/workouts$', function() {
+            (new WorkoutController())->startSession();
+        })) return;
+
+        // Stats routes - SPECIFIC before GENERIC
+        if (self::route($method, $path, 'GET', '/api/stats/monthly$', function() {
+            (new StatsController())->getMonthlyStats();
+        })) return;
+
+        if (self::route($method, $path, 'GET', '/api/stats/exercises$', function() {
+            (new StatsController())->getExercisesProgress();
+        })) return;
+
+        if (self::route($method, $path, 'GET', '/api/stats/volume-over-time$', function() {
+            (new StatsController())->getVolumeTrend();
+        })) return;
+
+        if (self::route($method, $path, 'GET', '/api/stats/progress/(\d+)$', function($exerciseId) {
+            (new StatsController())->getExerciseProgress((int)$exerciseId);
+        })) return;
+
+        if (self::route($method, $path, 'GET', '/api/stats$', function() {
+            (new StatsController())->getUserStats();
         })) return;
 
         // View routes
