@@ -17,40 +17,65 @@ class AuthController extends BaseController {
      * POST /api/auth/register
      */
     public function register(): void {
-        // Only POST
+        $this->requireGuest();
+        
         if ($this->getMethod() !== 'POST') {
             $this->error("Method not allowed", 405);
         }
 
-        // Get JSON body
         $data = $this->getJsonBody();
 
         // Validate required fields
         $required = ['username', 'email', 'password'];
+        $errors = [];
+        
         foreach ($required as $field) {
             if (!isset($data[$field]) || empty($data[$field])) {
-                $this->error("Missing required field: {$field}", 400);
+                $errors[$field] = "Required";
             }
+        }
+
+        if (!empty($errors)) {
+            $this->error("Validation failed", 400, $errors);
+        }
+
+        // Sanitize and validate input
+        $username = $this->sanitizeString($data['username'], 50);
+        $email = $this->sanitizeEmail($data['email']);
+        $password = $data['password']; // Don't sanitize password - user's choice
+
+        if (!$this->validateEmail($email)) {
+            $this->error("Invalid email format", 400, ['email' => 'Invalid format']);
+        }
+
+        if (!$this->validateLength($username, 3, 50)) {
+            $this->error("Username must be 3-50 characters", 400, ['username' => 'Invalid length']);
+        }
+
+        if (!$this->validatePasswordStrength($password)) {
+            $this->error("Password must have 8+ chars, uppercase, lowercase, digit, special char", 400, 
+                ['password' => 'Weak password']);
         }
 
         try {
             $result = $this->authService->register(
-                $data['username'],
-                $data['email'],
-                $data['password'],
+                $username,
+                $email,
+                $password,
                 [
-                    'imie' => $data['imie'] ?? '',
-                    'nazwisko' => $data['nazwisko'] ?? '',
-                    'waga' => $data['waga'] ?? null,
-                    'wzrost' => $data['wzrost'] ?? null,
-                    'wiek' => $data['wiek'] ?? null,
-                    'plec' => $data['plec'] ?? null,
-                    'cel' => $data['cel'] ?? null,
+                    'imie' => $this->sanitizeString($data['imie'] ?? '', 100),
+                    'nazwisko' => $this->sanitizeString($data['nazwisko'] ?? '', 100),
+                    'waga' => isset($data['waga']) ? (float)$data['waga'] : null,
+                    'wzrost' => isset($data['wzrost']) ? (int)$data['wzrost'] : null,
+                    'wiek' => isset($data['wiek']) ? (int)$data['wiek'] : null,
+                    'plec' => isset($data['plec']) ? $this->sanitizeString($data['plec'], 1) : null,
+                    'cel' => $this->sanitizeString($data['cel'] ?? '', 255),
                 ]
             );
 
             $this->success($result, 201);
         } catch (\Exception $e) {
+            \App\Utils\Security::logSecurityEvent('registration_error', $e->getMessage(), 'error');
             $this->error($e->getMessage(), 400);
         }
     }
@@ -59,27 +84,40 @@ class AuthController extends BaseController {
      * POST /api/auth/login
      */
     public function login(): void {
-        // Only POST
+        $this->requireGuest();
+        
         if ($this->getMethod() !== 'POST') {
             $this->error("Method not allowed", 405);
         }
 
         $data = $this->getJsonBody();
+        $errors = [];
 
-        // Validate required fields
         if (!isset($data['username']) || empty($data['username'])) {
-            $this->error("Missing username", 400);
+            $errors['username'] = "Required";
         }
 
         if (!isset($data['password']) || empty($data['password'])) {
-            $this->error("Missing password", 400);
+            $errors['password'] = "Required";
         }
 
+        if (!empty($errors)) {
+            $this->error("Validation failed", 400, $errors);
+        }
+
+        // Sanitize input
+        $username = $this->sanitizeString($data['username'], 50);
+        $password = $data['password']; // Don't sanitize password
+
         try {
-            $user = $this->authService->login($data['username'], $data['password']);
+            $user = $this->authService->login($username, $password);
+            
+            \App\Utils\Security::logSecurityEvent('login_success', "User: {$username}", 'info');
             $this->success($user, 200);
         } catch (\Exception $e) {
-            $this->error($e->getMessage(), 401);
+            \App\Utils\Security::logSecurityEvent('login_failed', "User: {$username}", 'warning');
+            // Generic error message - don't reveal if user exists
+            $this->error("Invalid credentials", 401);
         }
     }
 
@@ -97,9 +135,9 @@ class AuthController extends BaseController {
     }
 
     /**
-     * GET /api/auth/me - Get current user
+     * GET /api/auth/me - Get current user info
      */
-    public function getCurrentUser(): void {
+    public function me(): void {
         // Only GET
         if ($this->getMethod() !== 'GET') {
             $this->error("Method not allowed", 405);
@@ -116,18 +154,6 @@ class AuthController extends BaseController {
         }
 
         $this->success($user, 200);
-    }
-
-    /**
-     * GET /api/auth/me - Get current user info
-     */
-    public function me(): void {
-        if (!$this->authService->isLoggedIn()) {
-            $this->error("Unauthorized", 401);
-        }
-
-        $user = $this->authService->getCurrentUser();
-        $this->success($user);
     }
 
     /**

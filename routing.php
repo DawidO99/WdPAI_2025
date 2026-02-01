@@ -12,6 +12,11 @@ use App\Controller\StatsController;
 class routing {
     public static function run(string $path) {
         $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
+        // Start session if not already started
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
         
         // Route matching with pattern support - IMPORTANT: specific routes BEFORE generic patterns!
         
@@ -103,12 +108,20 @@ class routing {
         })) return;
 
         // Workout routes - SPECIFIC before GENERIC
+        if (self::route($method, $path, 'POST', '/api/workouts/(\d+)/from-plan/(\d+)$', function($workoutId, $planId) {
+            (new WorkoutController())->copyFromPlan((int)$workoutId, (int)$planId);
+        })) return;
+
         if (self::route($method, $path, 'PUT', '/api/workouts/(\d+)/complete$', function($id) {
             (new WorkoutController())->completeWorkout((int)$id);
         })) return;
 
         if (self::route($method, $path, 'PUT', '/api/workouts/(\d+)/exercises/(\d+)$', function($id, $exerciseId) {
             (new WorkoutController())->updateExercise((int)$id, (int)$exerciseId);
+        })) return;
+
+        if (self::route($method, $path, 'PUT', '/api/workouts/(\d+)$', function($id) {
+            (new WorkoutController())->updateWorkout((int)$id);
         })) return;
 
         if (self::route($method, $path, 'DELETE', '/api/workouts/(\d+)/exercises/(\d+)$', function($id, $exerciseId) {
@@ -153,6 +166,16 @@ class routing {
         })) return;
 
         // View routes
+        if (self::route($method, $path, 'GET', '^/$', function() {
+            // Redirect to login or dashboard based on auth status
+            if (isset($_SESSION['user_id'])) {
+                header('Location: /dashboard');
+            } else {
+                header('Location: /login');
+            }
+            exit;
+        })) return;
+
         if (self::route($method, $path, 'GET', '/login$', function() {
             (new AuthController())->showLoginForm();
         })) return;

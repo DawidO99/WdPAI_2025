@@ -58,7 +58,7 @@
 
         <section class="actions-section">
             <div class="action-buttons">
-                <button class="btn btn-primary btn-large" id="startWorkoutBtn">🚀 Rozpocznij Trening</button>
+                <button class="btn btn-primary btn-large" id="addWorkoutBtn">➕ Dodaj Trening</button>
                 <button class="btn btn-secondary btn-large" id="viewExercisesBtn">📖 Ćwiczenia</button>
                 <button class="btn btn-secondary btn-large" id="viewStatsBtn">📈 Statystyki</button>
             </div>
@@ -89,54 +89,180 @@
         </section>
     </div>
 
-    <div class="modal" id="startWorkoutModal">
-        <div class="modal-content">
+    <!-- Modal: Dodaj Trening -->
+    <div class="modal" id="addWorkoutModal">
+        <div class="modal-content modal-large">
             <div class="modal-header">
-                <h2>🚀 Nowy Trening</h2>
-                <button class="close-btn" onclick="closeModal('startWorkoutModal')">&times;</button>
+                <h2>➕ Dodaj Trening</h2>
+                <button type="button" class="close-btn" onclick="closeModal('addWorkoutModal')">&times;</button>
             </div>
             <div class="modal-body">
-                <form id="startWorkoutForm">
+                <form id="addWorkoutForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>📅 Data treningu:</label>
+                            <input type="date" id="workoutDate" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label>⏱️ Czas trwania (min):</label>
+                            <input type="number" id="workoutDuration" class="form-control" placeholder="np. 60" min="1" value="60">
+                        </div>
+                    </div>
+                    
                     <div class="form-group">
-                        <label>Plan (opcjonalnie):</label>
-                        <select id="workoutTrainingSelect" class="form-control">
-                            <option value="">-- Bez planu --</option>
+                        <label>📝 Notatki:</label>
+                        <textarea id="workoutNotes" class="form-control" rows="2" placeholder="Opcjonalne notatki..."></textarea>
+                    </div>
+                    
+                    <hr>
+                    
+                    <!-- Opcja: Załaduj plan jako bazę -->
+                    <div class="form-group">
+                        <label>📋 Załaduj z planu (opcjonalnie):</label>
+                        <div class="input-group">
+                            <select id="workoutPlanSelect" class="form-control">
+                                <option value="">-- Wybierz plan --</option>
+                            </select>
+                            <button type="button" class="btn btn-secondary" onclick="loadPlanExercises()">Załaduj</button>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <!-- Dodaj ćwiczenie -->
+                    <div class="form-group">
+                        <label>➕ Dodaj ćwiczenie:</label>
+                    </div>
+                    <div class="add-exercise-row">
+                        <select id="workoutExerciseSelect" class="form-control">
+                            <option value="">Wybierz ćwiczenie...</option>
                         </select>
+                        <input type="number" id="workoutExerciseSeries" class="form-control" placeholder="Serie" min="1" value="3">
+                        <input type="number" id="workoutExerciseWeight" class="form-control" placeholder="kg" min="0" step="0.5">
+                        <input type="number" id="workoutExerciseReps" class="form-control" placeholder="Powt." min="1" value="10">
+                        <button type="button" class="btn btn-secondary" onclick="addExerciseToNewWorkout()">+</button>
+                    </div>
+                    
+                    <!-- Wspólna lista ćwiczeń (plan + ręczne) -->
+                    <h4 style="margin-top: 1rem;">Ćwiczenia do zapisania:</h4>
+                    <div id="workoutExercisesList" class="training-exercises-list">
+                        <p class="text-muted">Brak ćwiczeń - załaduj plan lub dodaj ręcznie</p>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-block">💾 Zapisz Trening</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal: Podgląd Planu Treningowego -->
+    <div class="modal" id="viewTrainingModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="viewTrainingTitle">📋 Plan Treningowy</h2>
+                <button type="button" class="close-btn" onclick="closeModal('viewTrainingModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="viewTrainingDescription" class="training-description"></div>
+                <h3>Ćwiczenia:</h3>
+                <div id="viewTrainingExercises" class="training-exercises-list">
+                    <div class="loading">Ładowanie...</div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" id="editTrainingBtn">✏️ Edytuj plan</button>
+                    <button type="button" class="btn btn-primary" id="useTrainingBtn">✅ Użyj tego planu</button>
+                    <button type="button" class="btn btn-danger" id="deleteTrainingBtn">🗑️ Usuń plan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Edit Training Plan -->
+    <div class="modal" id="editTrainingModal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>✏️ Edytuj Plan</h2>
+                <button type="button" class="close-btn" onclick="closeModal('editTrainingModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="editTrainingForm">
+                    <input type="hidden" id="editTrainingId">
+                    <div class="form-group">
+                        <label>Nazwa planu:</label>
+                        <input type="text" id="editTrainingName" class="form-control" required>
                     </div>
                     <div class="form-group">
-                        <label>Notatki:</label>
-                        <textarea id="workoutNotes" class="form-control" rows="3"></textarea>
+                        <label>Opis:</label>
+                        <textarea id="editTrainingDescription" class="form-control" rows="2"></textarea>
                     </div>
-                    <button type="submit" class="btn btn-primary btn-block">Start!</button>
+                    
+                    <hr>
+                    <h3>Ćwiczenia w planie</h3>
+                    
+                    <div class="add-exercise-row">
+                        <select id="editTrainingExerciseSelect" class="form-control">
+                            <option value="">Dodaj ćwiczenie...</option>
+                        </select>
+                        <input type="number" id="editTrainingExerciseSeries" class="form-control" placeholder="Serie" min="1" value="3">
+                        <input type="number" id="editTrainingExerciseWeight" class="form-control" placeholder="kg" min="0" step="0.5" value="0">
+                        <input type="number" id="editTrainingExerciseReps" class="form-control" placeholder="Powt." min="1" value="10">
+                        <button type="button" class="btn btn-secondary" onclick="addExerciseToEditTrainingPlan()">+</button>
+                    </div>
+                    
+                    <div id="editTrainingExercisesList" class="training-exercises-list">
+                        <p class="text-muted">Ładowanie...</p>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-block">💾 Zapisz zmiany</button>
                 </form>
             </div>
         </div>
     </div>
 
-    <div class="modal" id="activeWorkoutModal">
+    <!-- Modal: View/Edit Workout Details -->
+    <div class="modal" id="viewWorkoutModal">
         <div class="modal-content modal-large">
             <div class="modal-header">
-                <h2>💪 Trening</h2>
-                <button class="btn btn-danger btn-sm" id="completeWorkoutBtn">Zakończ</button>
+                <h2 id="viewWorkoutTitle">🏋️ Szczegóły Treningu</h2>
+                <button type="button" class="close-btn" onclick="closeModal('viewWorkoutModal')">&times;</button>
             </div>
             <div class="modal-body">
-                <div class="workout-timer">
-                    <span>⏱️ <strong id="workoutTimer">00:00</strong></span>
+                <div class="workout-edit-info">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>📅 Data:</label>
+                            <input type="date" id="editWorkoutDate" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label>⏱️ Czas (min):</label>
+                            <input type="number" id="editWorkoutDuration" class="form-control" min="0">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>📝 Notatki:</label>
+                        <textarea id="editWorkoutNotes" class="form-control" rows="2"></textarea>
+                    </div>
                 </div>
                 
-                <h3>Dodaj Ćwiczenie</h3>
-                <form id="addExerciseForm" class="inline-form">
-                    <select id="exerciseSelect" class="form-control" required>
-                        <option value="">Wybierz...</option>
+                <hr>
+                <h3>Ćwiczenia</h3>
+                
+                <div class="add-exercise-row">
+                    <select id="workoutAddExerciseSelect" class="form-control">
+                        <option value="">Dodaj ćwiczenie...</option>
                     </select>
-                    <input type="number" id="exerciseSeries" class="form-control" placeholder="Serie" min="1" required>
-                    <input type="number" id="exerciseWeight" class="form-control" placeholder="kg" min="0" step="0.5" required>
-                    <input type="number" id="exerciseReps" class="form-control" placeholder="Reps" min="1" required>
-                    <button type="submit" class="btn btn-primary">+</button>
-                </form>
-
-                <div id="workoutExercisesList" class="exercise-list">
-                    <p class="text-muted">Dodaj pierwsze ćwiczenie</p>
+                    <input type="number" id="workoutAddExerciseSeries" class="form-control" placeholder="Serie" min="1" value="3">
+                    <input type="number" id="workoutAddExerciseWeight" class="form-control" placeholder="kg" min="0" step="0.5">
+                    <input type="number" id="workoutAddExerciseReps" class="form-control" placeholder="Powt." min="1" value="10">
+                    <button type="button" class="btn btn-secondary" onclick="addExerciseToExistingWorkout()">+</button>
+                </div>
+                
+                <div id="viewWorkoutExercises" class="training-exercises-list">
+                    <div class="loading">Ładowanie...</div>
+                </div>
+                
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-primary" onclick="saveWorkoutChanges()">💾 Zapisz zmiany</button>
                 </div>
             </div>
         </div>
@@ -146,19 +272,19 @@
         <div class="modal-content modal-large">
             <div class="modal-header">
                 <h2>📖 Katalog</h2>
-                <button class="close-btn" onclick="closeModal('exercisesModal')">&times;</button>
+                <button type="button" class="close-btn" onclick="closeModal('exercisesModal')">&times;</button>
             </div>
             <div class="modal-body">
                 <input type="text" id="exerciseSearchInput" class="form-control" placeholder="🔍 Szukaj...">
                 
                 <div class="filter-buttons">
-                    <button class="btn btn-sm filter-btn active" data-category="all">Wszystkie</button>
-                    <button class="btn btn-sm filter-btn" data-category="chest">Klatka</button>
-                    <button class="btn btn-sm filter-btn" data-category="back">Plecy</button>
-                    <button class="btn btn-sm filter-btn" data-category="legs">Nogi</button>
-                    <button class="btn btn-sm filter-btn" data-category="shoulders">Barki</button>
-                    <button class="btn btn-sm filter-btn" data-category="biceps">Biceps</button>
-                    <button class="btn btn-sm filter-btn" data-category="triceps">Triceps</button>
+                    <button type="button" class="btn btn-sm filter-btn active" data-category="all">Wszystkie</button>
+                    <button type="button" class="btn btn-sm filter-btn" data-category="chest">Klatka</button>
+                    <button type="button" class="btn btn-sm filter-btn" data-category="back">Plecy</button>
+                    <button type="button" class="btn btn-sm filter-btn" data-category="legs">Nogi</button>
+                    <button type="button" class="btn btn-sm filter-btn" data-category="shoulders">Barki</button>
+                    <button type="button" class="btn btn-sm filter-btn" data-category="biceps">Biceps</button>
+                    <button type="button" class="btn btn-sm filter-btn" data-category="triceps">Triceps</button>
                 </div>
 
                 <div id="exercisesList" class="exercises-grid"></div>
@@ -169,6 +295,71 @@
     <footer class="footer">
         <p>&copy; 2026 DevLift 💪</p>
     </footer>
+
+    <!-- Modal: Stats -->
+    <div class="modal" id="statsModal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>📈 Statystyki</h2>
+                <button type="button" class="close-btn" onclick="closeModal('statsModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="stats-summary">
+                    <h3>Podsumowanie</h3>
+                    <div id="statsSummary" class="stats-grid">
+                        <div class="loading">Ładowanie...</div>
+                    </div>
+                </div>
+                <div class="stats-progress">
+                    <h3>Postępy w ćwiczeniach</h3>
+                    <div id="statsProgress" class="progress-list">
+                        <div class="loading">Ładowanie...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Create Training -->
+    <div class="modal" id="createTrainingModal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>📋 Nowy Plan Treningowy</h2>
+                <button type="button" class="close-btn" onclick="closeModal('createTrainingModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="createTrainingForm">
+                    <div class="form-group">
+                        <label>Nazwa planu:</label>
+                        <input type="text" id="trainingName" class="form-control" placeholder="np. Push Day, Full Body..." required>
+                    </div>
+                    <div class="form-group">
+                        <label>Opis:</label>
+                        <textarea id="trainingDescription" class="form-control" rows="2" placeholder="Krótki opis planu..."></textarea>
+                    </div>
+                    
+                    <hr>
+                    <h3>➕ Dodaj ćwiczenia do planu</h3>
+                    
+                    <div class="add-exercise-row">
+                        <select id="trainingExerciseSelect" class="form-control">
+                            <option value="">Wybierz ćwiczenie...</option>
+                        </select>
+                        <input type="number" id="trainingExerciseSeries" class="form-control" placeholder="Serie" min="1" value="3">
+                        <input type="number" id="trainingExerciseWeight" class="form-control" placeholder="kg" min="0" step="0.5" value="0">
+                        <input type="number" id="trainingExerciseReps" class="form-control" placeholder="Powt." min="1" value="10">
+                        <button type="button" class="btn btn-secondary" onclick="addExerciseToTrainingPlan()">+</button>
+                    </div>
+                    
+                    <div id="trainingExercisesList" class="training-exercises-list">
+                        <p class="text-muted">Brak ćwiczeń - dodaj powyżej</p>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-block">💾 Zapisz Plan</button>
+                </form>
+            </div>
+        </div>
+    </div>
 
     <script src="/public/scripts/main.js"></script>
 </body>

@@ -88,7 +88,7 @@ class TrainingController extends BaseController {
 
         try {
             $userId = $this->authService->getCurrentUserId();
-            $id = $this->trainingService->create($userId, $data);
+            $id = $this->trainingService->createTraining($userId, $data);
             $this->success(['id' => $id, 'message' => 'Training created'], 201);
         } catch (\Exception $e) {
             $this->error($e->getMessage(), 400);
@@ -111,7 +111,7 @@ class TrainingController extends BaseController {
 
         try {
             $userId = $this->authService->getCurrentUserId();
-            $this->trainingService->update($id, $userId, $data);
+            $this->trainingService->updateTraining($id, $userId, $data);
             $this->success(['message' => 'Training updated'], 200);
         } catch (\Exception $e) {
             if (strpos($e->getMessage(), 'Unauthorized') !== false) {
@@ -135,7 +135,7 @@ class TrainingController extends BaseController {
 
         try {
             $userId = $this->authService->getCurrentUserId();
-            $this->trainingService->delete($id, $userId);
+            $this->trainingService->deleteTraining($id, $userId);
             $this->success(['message' => 'Training deleted'], 200);
         } catch (\Exception $e) {
             if (strpos($e->getMessage(), 'Unauthorized') !== false) {

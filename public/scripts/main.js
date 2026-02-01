@@ -146,7 +146,9 @@ async function loadRecentWorkouts() {
         
         if (!container) return;
         
-        if (!data.data || data.data.length === 0) {
+        const workouts = data.data?.workouts || data.data || [];
+        
+        if (!Array.isArray(workouts) || workouts.length === 0) {
             container.innerHTML = `
                 <div class="empty-state">
                     <div class="empty-icon">💪</div>
@@ -157,7 +159,7 @@ async function loadRecentWorkouts() {
             return;
         }
         
-        container.innerHTML = data.data.map(workout => `
+        container.innerHTML = workouts.map(workout => `
             <div class="workout-item" onclick="viewWorkout(${workout.id})">
                 <div class="workout-header">
                     <div class="workout-name">
@@ -194,7 +196,9 @@ async function loadTrainingPlans() {
         
         if (!container) return;
         
-        if (!data.data || data.data.length === 0) {
+        const trainings = data.data?.trainings || [];
+        
+        if (trainings.length === 0) {
             container.innerHTML = `
                 <div class="empty-state">
                     <div class="empty-icon">📋</div>
@@ -204,11 +208,14 @@ async function loadTrainingPlans() {
             return;
         }
         
-        container.innerHTML = data.data.map(training => `
-            <div class="training-item" onclick="selectTrainingPlan(${training.id}, '${training.name}')">
-                <div class="training-name">${training.name}</div>
-                <div class="training-exercises">
-                    ${training.exercise_count || 0} ćwiczeń
+        container.innerHTML = trainings.map(training => `
+            <div class="training-item">
+                <div class="training-info" onclick="viewTrainingPlan(${training.id})">
+                    <div class="training-name">${training.nazwa}</div>
+                    <div class="training-exercises">${training.exercise_count || 0} ćwiczeń</div>
+                </div>
+                <div class="training-item-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="viewTrainingPlan(${training.id})" title="Podgląd">👁️</button>
                 </div>
             </div>
         `).join('');
@@ -256,83 +263,683 @@ async function loadExerciseProgress() {
     }
 }
 
-// ===== WORKOUT: START =====
-let currentWorkoutId = null;
-let workoutTimer = null;
-let workoutSeconds = 0;
+// ===== WORKOUT: ADD (simple logging) =====
+let workoutExercises = []; // All exercises (from plan + manual) in one list
+let selectedTrainingId = null;
 
-async function startWorkout() {
-    const trainingId = document.getElementById('trainingPlanSelect')?.value || null;
-    const notes = document.getElementById('workoutNotes')?.value || '';
+function openAddWorkoutModal() {
+    // Reset state
+    workoutExercises = [];
+    selectedTrainingId = null;
+    document.getElementById('addWorkoutForm')?.reset();
     
+    // Set default date to today
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('workoutDate').value = today;
+    
+    // Reset plan preview
+    const preview = document.getElementById('selectedPlanPreview');
+    if (preview) preview.style.display = 'none';
+    
+    // Clear exercises list
+    updateWorkoutExercisesList();
+    
+    // Load data
+    loadPlansForWorkoutModal();
+    loadExercisesForWorkoutModal();
+    
+    showModal('addWorkoutModal');
+}
+
+async function loadPlansForWorkoutModal() {
     try {
-        const data = await apiCall('/api/workouts', {
-            method: 'POST',
-            body: JSON.stringify({
-                training_id: trainingId ? parseInt(trainingId) : null,
-                notes: notes
-            })
-        });
+        const data = await apiCall('/api/trainings');
+        const select = document.getElementById('workoutPlanSelect');
+        const trainings = data.data?.trainings || [];
         
-        if (data.data && data.data.id) {
-            currentWorkoutId = data.data.id;
-            closeModal('startWorkoutModal');
-            showModal('activeWorkoutModal');
-            startWorkoutTimer();
-            await loadExercisesForWorkout();
+        if (select) {
+            select.innerHTML = '<option value="">-- Bez planu (tylko ręczne ćwiczenia) --</option>' +
+                trainings.map(t => `<option value="${t.id}">${t.nazwa} (${t.exercise_count || 0} ćw.)</option>`).join('');
         }
     } catch (error) {
-        alert('Błąd: ' + error.message);
+        console.error('Error loading plans:', error);
     }
 }
 
-function startWorkoutTimer() {
-    workoutSeconds = 0;
-    updateTimerDisplay();
-    
-    workoutTimer = setInterval(() => {
-        workoutSeconds++;
-        updateTimerDisplay();
-    }, 1000);
+async function onPlanSelectChange() {
+    // Kept for compatibility - now uses loadPlanExercises() instead
 }
 
-function updateTimerDisplay() {
-    const hours = Math.floor(workoutSeconds / 3600);
-    const minutes = Math.floor((workoutSeconds % 3600) / 60);
-    const seconds = workoutSeconds % 60;
+async function loadPlanExercises() {
+    const select = document.getElementById('workoutPlanSelect');
+    const planId = select?.value;
     
-    const display = document.getElementById('workoutTimer');
-    if (display) {
-        display.textContent = 
-            `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    if (!planId) {
+        alert('Wybierz plan do załadowania');
+        return;
+    }
+    
+    selectedTrainingId = parseInt(planId);
+    
+    try {
+        const data = await apiCall(`/api/trainings/${planId}`);
+        const training = data.data;
+        const exercises = training?.exercises || [];
+        
+        if (exercises.length === 0) {
+            alert('Ten plan nie ma ćwiczeń');
+            return;
+        }
+        
+        // Add exercises from plan to the list (at the end)
+        const newExercises = exercises.map(ex => ({
+            exercise_id: ex.exercise_id,
+            exercise_name: ex.exercise_name,
+            series: ex.default_series || 3,
+            weight: ex.default_weight || 0,
+            reps: ex.default_reps || 10,
+            fromPlan: true
+        }));
+        
+        // Check for duplicates
+        for (const newEx of newExercises) {
+            if (!workoutExercises.find(e => e.exercise_id === newEx.exercise_id)) {
+                workoutExercises.push(newEx);
+            }
+        }
+        
+        updateWorkoutExercisesList();
+        alert(`Załadowano ${exercises.length} ćwiczeń z planu`);
+    } catch (error) {
+        console.error('Error loading plan details:', error);
+        alert('Błąd ładowania planu');
     }
 }
 
-// ===== WORKOUT: EXERCISES =====
-let workoutExercises = [];
+function updateWorkoutExercisesList() {
+    const container = document.getElementById('workoutExercisesList');
+    if (!container) return;
+    
+    if (workoutExercises.length === 0) {
+        container.innerHTML = '<p class="text-muted">Brak ćwiczeń - załaduj plan lub dodaj ręcznie</p>';
+        return;
+    }
+    
+    container.innerHTML = workoutExercises.map((ex, i) => `
+        <div class="training-exercise-item with-controls">
+            <div class="exercise-reorder">
+                <button type="button" class="btn-icon" onclick="moveWorkoutExercise(${i}, -1)" ${i === 0 ? 'disabled' : ''}>▲</button>
+                <button type="button" class="btn-icon" onclick="moveWorkoutExercise(${i}, 1)" ${i === workoutExercises.length - 1 ? 'disabled' : ''}>▼</button>
+            </div>
+            <span class="exercise-order">${i + 1}.</span>
+            <span class="exercise-name">${ex.exercise_name}${ex.fromPlan ? ' <small style="color:var(--text-secondary)">(plan)</small>' : ''}</span>
+            <div class="exercise-params">
+                <input type="number" class="param-input" value="${ex.series}" min="1" 
+                    onchange="updateWorkoutExerciseListParam(${i}, 'series', this.value)" title="Serie">
+                <span>x</span>
+                <input type="number" class="param-input" value="${ex.reps}" min="1" 
+                    onchange="updateWorkoutExerciseListParam(${i}, 'reps', this.value)" title="Powtórzenia">
+                <span>@</span>
+                <input type="number" class="param-input param-weight" value="${ex.weight}" min="0" step="0.5" 
+                    onchange="updateWorkoutExerciseListParam(${i}, 'weight', this.value)" title="Ciężar">
+                <span>kg</span>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" onclick="removeWorkoutExercise(${i})">✕</button>
+        </div>
+    `).join('');
+}
 
-async function loadExercisesForWorkout() {
+function moveWorkoutExercise(index, direction) {
+    const newIndex = index + direction;
+    if (newIndex < 0 || newIndex >= workoutExercises.length) return;
+    
+    const temp = workoutExercises[index];
+    workoutExercises[index] = workoutExercises[newIndex];
+    workoutExercises[newIndex] = temp;
+    
+    updateWorkoutExercisesList();
+}
+
+function updateWorkoutExerciseListParam(index, param, value) {
+    if (index < 0 || index >= workoutExercises.length) return;
+    
+    if (param === 'weight') {
+        workoutExercises[index][param] = parseFloat(value) || 0;
+    } else {
+        workoutExercises[index][param] = parseInt(value) || 1;
+    }
+}
+
+function removeWorkoutExercise(index) {
+    workoutExercises.splice(index, 1);
+    updateWorkoutExercisesList();
+}
+
+async function loadExercisesForWorkoutModal() {
     try {
         const data = await apiCall('/api/exercises');
-        const select = document.getElementById('exerciseSelect');
+        const select = document.getElementById('workoutExerciseSelect');
+        const exercises = data.data?.exercises || [];
         
-        if (select && data.data) {
+        if (select) {
             select.innerHTML = '<option value="">Wybierz ćwiczenie...</option>' +
-                data.data.map(ex => `<option value="${ex.id}">${ex.name}</option>`).join('');
+                exercises.map(ex => `<option value="${ex.id}" data-name="${ex.nazwa}">${ex.nazwa}</option>`).join('');
         }
     } catch (error) {
         console.error('Error loading exercises:', error);
     }
 }
 
-async function addExerciseToWorkout() {
-    const exerciseId = document.getElementById('exerciseSelect')?.value;
-    const series = document.getElementById('seriesInput')?.value;
-    const weight = document.getElementById('weightInput')?.value;
-    const reps = document.getElementById('repsInput')?.value;
+function addExerciseToNewWorkout() {
+    const select = document.getElementById('workoutExerciseSelect');
+    const exerciseId = select?.value;
+    const exerciseName = select?.options[select.selectedIndex]?.dataset?.name || select?.options[select.selectedIndex]?.text;
+    const series = document.getElementById('workoutExerciseSeries')?.value || 3;
+    const weight = document.getElementById('workoutExerciseWeight')?.value || 0;
+    const reps = document.getElementById('workoutExerciseReps')?.value || 10;
     
-    if (!exerciseId || !series || !weight || !reps) {
-        alert('Wypełnij wszystkie pola');
+    if (!exerciseId) {
+        alert('Wybierz ćwiczenie');
+        return;
+    }
+    
+    if (workoutExercises.find(e => e.exercise_id == exerciseId)) {
+        alert('To ćwiczenie jest już dodane');
+        return;
+    }
+    
+    workoutExercises.push({
+        exercise_id: parseInt(exerciseId),
+        exercise_name: exerciseName,
+        series: parseInt(series),
+        weight: parseFloat(weight),
+        reps: parseInt(reps),
+        fromPlan: false
+    });
+    
+    updateWorkoutExercisesList();
+    
+    // Reset
+    select.value = '';
+}
+
+async function saveWorkout() {
+    const date = document.getElementById('workoutDate')?.value;
+    const duration = document.getElementById('workoutDuration')?.value || 60;
+    const notes = document.getElementById('workoutNotes')?.value || '';
+    
+    if (!date) {
+        alert('Podaj datę treningu');
+        return;
+    }
+    
+    if (workoutExercises.length === 0) {
+        alert('Dodaj przynajmniej jedno ćwiczenie');
+        return;
+    }
+    
+    try {
+        // 1. Create workout session
+        const workoutData = await apiCall('/api/workouts', {
+            method: 'POST',
+            body: JSON.stringify({
+                training_id: selectedTrainingId,
+                notes: notes,
+                date: date
+            })
+        });
+        
+        const workoutId = workoutData.data?.id;
+        
+        if (!workoutId) {
+            throw new Error('Nie udało się utworzyć treningu');
+        }
+        
+        // 2. Add all exercises in order
+        for (const ex of workoutExercises) {
+            await apiCall(`/api/workouts/${workoutId}/exercises`, {
+                method: 'POST',
+                body: JSON.stringify({
+                    exercise_id: ex.exercise_id,
+                    series: ex.series,
+                    weight: ex.weight,
+                    reps: ex.reps
+                })
+            });
+        }
+        
+        // 3. Complete workout with duration
+        await apiCall(`/api/workouts/${workoutId}/complete`, {
+            method: 'PUT',
+            body: JSON.stringify({ duration: parseInt(duration) })
+        });
+        
+        closeModal('addWorkoutModal');
+        alert('Trening zapisany! 🎉');
+        
+        // Reset and reload
+        workoutExercises = [];
+        selectedTrainingId = null;
+        await loadDashboard();
+        
+    } catch (error) {
+        alert('Błąd: ' + error.message);
+    }
+}
+
+// ===== TRAINING PLANS: VIEW & SELECT =====
+let currentViewingTrainingId = null;
+
+async function viewTrainingPlan(trainingId) {
+    currentViewingTrainingId = trainingId;
+    
+    const titleEl = document.getElementById('viewTrainingTitle');
+    const descEl = document.getElementById('viewTrainingDescription');
+    const exercisesEl = document.getElementById('viewTrainingExercises');
+    
+    exercisesEl.innerHTML = '<div class="loading">Ładowanie...</div>';
+    showModal('viewTrainingModal');
+    
+    try {
+        const data = await apiCall(`/api/trainings/${trainingId}`);
+        const training = data.data;
+        
+        titleEl.textContent = `📋 ${training.nazwa}`;
+        descEl.textContent = training.opis || 'Brak opisu';
+        
+        const exercises = training.exercises || [];
+        
+        if (exercises.length === 0) {
+            exercisesEl.innerHTML = '<p class="text-muted">Ten plan nie zawiera ćwiczeń</p>';
+        } else {
+            exercisesEl.innerHTML = exercises.map((ex, i) => `
+                <div class="training-exercise-item">
+                    <span class="exercise-order">${i + 1}.</span>
+                    <span class="exercise-name">${ex.exercise_name || ex.nazwa}</span>
+                    <span class="exercise-details">${ex.default_series || 3}x${ex.default_reps || 10} @ ${ex.default_weight || 0}kg</span>
+                </div>
+            `).join('');
+        }
+    } catch (error) {
+        exercisesEl.innerHTML = '<p class="text-danger">Błąd ładowania planu</p>';
+    }
+}
+
+function useTrainingPlan() {
+    if (!currentViewingTrainingId) return;
+    
+    closeModal('viewTrainingModal');
+    openAddWorkoutModal();
+    
+    // Wait for modal to open, then select and load the plan
+    setTimeout(async () => {
+        const select = document.getElementById('workoutPlanSelect');
+        if (select) {
+            select.value = currentViewingTrainingId;
+            await loadPlanExercises();
+        }
+    }, 100);
+}
+
+async function deleteTrainingPlan() {
+    if (!currentViewingTrainingId) return;
+    
+    if (!confirm('Na pewno usunąć ten plan treningowy?')) return;
+    
+    try {
+        await apiCall(`/api/trainings/${currentViewingTrainingId}`, {
+            method: 'DELETE'
+        });
+        
+        closeModal('viewTrainingModal');
+        alert('Plan usunięty');
+        currentViewingTrainingId = null;
+        await loadTrainingPlans();
+    } catch (error) {
+        alert('Błąd: ' + error.message);
+    }
+}
+
+// ===== EDIT TRAINING PLAN =====
+let editTrainingExercises = [];
+
+async function openEditTrainingModal() {
+    if (!currentViewingTrainingId) return;
+    
+    closeModal('viewTrainingModal');
+    showModal('editTrainingModal');
+    
+    document.getElementById('editTrainingExercisesList').innerHTML = '<div class="loading">Ładowanie...</div>';
+    
+    try {
+        // Load training data
+        const data = await apiCall(`/api/trainings/${currentViewingTrainingId}`);
+        const training = data.data;
+        
+        document.getElementById('editTrainingId').value = training.id;
+        document.getElementById('editTrainingName').value = training.nazwa;
+        document.getElementById('editTrainingDescription').value = training.opis || '';
+        
+        // Store exercises with their DB IDs
+        editTrainingExercises = (training.exercises || []).map(ex => ({
+            id: ex.id, // training_exercises.id
+            exercise_id: ex.exercise_id,
+            exercise_name: ex.exercise_name,
+            default_series: ex.default_series || 3,
+            default_weight: ex.default_weight || 0,
+            default_reps: ex.default_reps || 10
+        }));
+        
+        updateEditTrainingExercisesList();
+        
+        // Load exercises for select
+        await loadExercisesForEditTrainingModal();
+    } catch (error) {
+        alert('Błąd: ' + error.message);
+    }
+}
+
+async function loadExercisesForEditTrainingModal() {
+    try {
+        const data = await apiCall('/api/exercises');
+        const select = document.getElementById('editTrainingExerciseSelect');
+        const exercises = data.data?.exercises || [];
+        
+        if (select) {
+            select.innerHTML = '<option value="">Dodaj ćwiczenie...</option>' +
+                exercises.map(ex => `<option value="${ex.id}" data-name="${ex.nazwa}">${ex.nazwa}</option>`).join('');
+        }
+    } catch (error) {
+        console.error('Error loading exercises:', error);
+    }
+}
+
+function addExerciseToEditTrainingPlan() {
+    const select = document.getElementById('editTrainingExerciseSelect');
+    const exerciseId = select?.value;
+    const exerciseName = select?.options[select.selectedIndex]?.dataset?.name;
+    const series = document.getElementById('editTrainingExerciseSeries')?.value || 3;
+    const weight = document.getElementById('editTrainingExerciseWeight')?.value || 0;
+    const reps = document.getElementById('editTrainingExerciseReps')?.value || 10;
+    
+    if (!exerciseId) {
+        alert('Wybierz ćwiczenie');
+        return;
+    }
+    
+    if (editTrainingExercises.find(e => e.exercise_id == exerciseId)) {
+        alert('To ćwiczenie jest już w planie');
+        return;
+    }
+    
+    editTrainingExercises.push({
+        id: null, // New exercise, no DB id yet
+        exercise_id: parseInt(exerciseId),
+        exercise_name: exerciseName,
+        default_series: parseInt(series),
+        default_weight: parseFloat(weight),
+        default_reps: parseInt(reps),
+        isNew: true
+    });
+    
+    updateEditTrainingExercisesList();
+    select.value = '';
+}
+
+async function removeExerciseFromEditTraining(index) {
+    const exercise = editTrainingExercises[index];
+    
+    // If it has a DB id, delete from server
+    if (exercise.id && !exercise.isNew) {
+        try {
+            await apiCall(`/api/trainings/${currentViewingTrainingId}/exercises/${exercise.id}`, {
+                method: 'DELETE'
+            });
+        } catch (error) {
+            alert('Błąd usuwania: ' + error.message);
+            return;
+        }
+    }
+    
+    editTrainingExercises.splice(index, 1);
+    updateEditTrainingExercisesList();
+}
+
+function updateEditTrainingExercisesList() {
+    const container = document.getElementById('editTrainingExercisesList');
+    if (!container) return;
+    
+    if (editTrainingExercises.length === 0) {
+        container.innerHTML = '<p class="text-muted">Brak ćwiczeń</p>';
+        return;
+    }
+    
+    container.innerHTML = editTrainingExercises.map((ex, i) => `
+        <div class="training-exercise-item ${ex.isNew ? 'new-item' : ''}" data-index="${i}">
+            <div class="exercise-reorder">
+                <button type="button" class="btn-icon" onclick="moveExerciseInEditTraining(${i}, -1)" ${i === 0 ? 'disabled' : ''}>▲</button>
+                <button type="button" class="btn-icon" onclick="moveExerciseInEditTraining(${i}, 1)" ${i === editTrainingExercises.length - 1 ? 'disabled' : ''}>▼</button>
+            </div>
+            <span class="exercise-order">${i + 1}.</span>
+            <span class="exercise-name">${ex.exercise_name}</span>
+            <div class="exercise-params">
+                <input type="number" class="param-input" value="${ex.default_series}" min="1" onchange="updateEditTrainingExerciseParam(${i}, 'default_series', this.value)" title="Serie">
+                <span>x</span>
+                <input type="number" class="param-input" value="${ex.default_reps}" min="1" onchange="updateEditTrainingExerciseParam(${i}, 'default_reps', this.value)" title="Powtórzenia">
+                <span>@</span>
+                <input type="number" class="param-input param-weight" value="${ex.default_weight}" min="0" step="0.5" onchange="updateEditTrainingExerciseParam(${i}, 'default_weight', this.value)" title="Ciężar">
+                <span>kg</span>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" onclick="removeExerciseFromEditTraining(${i})">✕</button>
+        </div>
+    `).join('');
+}
+
+function moveExerciseInEditTraining(index, direction) {
+    const newIndex = index + direction;
+    if (newIndex < 0 || newIndex >= editTrainingExercises.length) return;
+    
+    const temp = editTrainingExercises[index];
+    editTrainingExercises[index] = editTrainingExercises[newIndex];
+    editTrainingExercises[newIndex] = temp;
+    
+    // Mark both as modified
+    editTrainingExercises[index].modified = true;
+    editTrainingExercises[newIndex].modified = true;
+    
+    updateEditTrainingExercisesList();
+}
+
+function updateEditTrainingExerciseParam(index, param, value) {
+    if (param === 'default_weight') {
+        editTrainingExercises[index][param] = parseFloat(value) || 0;
+    } else {
+        editTrainingExercises[index][param] = parseInt(value) || 1;
+    }
+    editTrainingExercises[index].modified = true;
+}
+
+async function saveEditTraining() {
+    const trainingId = document.getElementById('editTrainingId')?.value;
+    const nazwa = document.getElementById('editTrainingName')?.value;
+    const opis = document.getElementById('editTrainingDescription')?.value || '';
+    
+    if (!nazwa) {
+        alert('Podaj nazwę planu');
+        return;
+    }
+    
+    try {
+        // 1. Update training info
+        await apiCall(`/api/trainings/${trainingId}`, {
+            method: 'PUT',
+            body: JSON.stringify({ nazwa, opis })
+        });
+        
+        // 2. Process exercises
+        for (let i = 0; i < editTrainingExercises.length; i++) {
+            const ex = editTrainingExercises[i];
+            
+            if (ex.isNew) {
+                // Add new exercise
+                await apiCall(`/api/trainings/${trainingId}/exercises`, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        exercise_id: ex.exercise_id,
+                        kolejnosc: i + 1,
+                        series_domyslne: ex.default_series,
+                        ciezar_domyslny: ex.default_weight,
+                        powtorzenia_domyslne: ex.default_reps
+                    })
+                });
+            } else if (ex.modified && ex.id) {
+                // Update existing exercise
+                await apiCall(`/api/trainings/${trainingId}/exercises/${ex.id}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({
+                        kolejnosc: i + 1,
+                        series_domyslne: ex.default_series,
+                        ciezar_domyslny: ex.default_weight,
+                        powtorzenia_domyslne: ex.default_reps
+                    })
+                });
+            }
+        }
+        
+        closeModal('editTrainingModal');
+        alert('Plan zaktualizowany! 🎉');
+        await loadTrainingPlans();
+    } catch (error) {
+        alert('Błąd: ' + error.message);
+    }
+}
+
+// ===== VIEW/EDIT WORKOUT DETAILS =====
+let currentWorkoutId = null;
+let currentWorkoutExercises = [];
+let currentWorkoutData = null;
+
+async function viewWorkout(workoutId) {
+    currentWorkoutId = workoutId;
+    showModal('viewWorkoutModal');
+    
+    document.getElementById('viewWorkoutExercises').innerHTML = '<div class="loading">Ładowanie...</div>';
+    
+    try {
+        const data = await apiCall(`/api/workouts/${workoutId}`);
+        const workout = data.data;
+        currentWorkoutData = workout;
+        
+        document.getElementById('viewWorkoutTitle').textContent = `🏋️ ${workout.training_name || 'Trening swobodny'}`;
+        
+        // Editable fields
+        const dateValue = (workout.start_time || workout.data || '').split(' ')[0];
+        document.getElementById('editWorkoutDate').value = dateValue;
+        document.getElementById('editWorkoutDuration').value = workout.duration_minutes || workout.czas_trwania || 0;
+        document.getElementById('editWorkoutNotes').value = workout.notes || workout.notatka || '';
+        
+        currentWorkoutExercises = workout.exercises || [];
+        updateViewWorkoutExercisesList();
+        
+        // Load exercises for add select
+        await loadExercisesForWorkoutView();
+    } catch (error) {
+        document.getElementById('viewWorkoutExercises').innerHTML = '<p class="text-danger">Błąd ładowania</p>';
+    }
+}
+
+async function loadExercisesForWorkoutView() {
+    try {
+        const data = await apiCall('/api/exercises');
+        const select = document.getElementById('workoutAddExerciseSelect');
+        const exercises = data.data?.exercises || [];
+        
+        if (select) {
+            select.innerHTML = '<option value="">Dodaj ćwiczenie...</option>' +
+                exercises.map(ex => `<option value="${ex.id}" data-name="${ex.nazwa}">${ex.nazwa}</option>`).join('');
+        }
+    } catch (error) {
+        console.error('Error loading exercises:', error);
+    }
+}
+
+function updateViewWorkoutExercisesList() {
+    const container = document.getElementById('viewWorkoutExercises');
+    if (!container) return;
+    
+    if (currentWorkoutExercises.length === 0) {
+        container.innerHTML = '<p class="text-muted">Brak ćwiczeń</p>';
+        return;
+    }
+    
+    container.innerHTML = currentWorkoutExercises.map((ex, i) => `
+        <div class="training-exercise-item" data-index="${i}">
+            <div class="exercise-reorder">
+                <button type="button" class="btn-icon" onclick="moveExerciseInWorkout(${i}, -1)" ${i === 0 ? 'disabled' : ''}>▲</button>
+                <button type="button" class="btn-icon" onclick="moveExerciseInWorkout(${i}, 1)" ${i === currentWorkoutExercises.length - 1 ? 'disabled' : ''}>▼</button>
+            </div>
+            <span class="exercise-order">${i + 1}.</span>
+            <span class="exercise-name">${ex.exercise_name || ex.nazwa}</span>
+            <div class="exercise-params">
+                <input type="number" class="param-input" value="${ex.series || ex.serie}" min="1" onchange="updateWorkoutExerciseParam(${i}, 'series', this.value)" title="Serie">
+                <span>x</span>
+                <input type="number" class="param-input" value="${ex.reps || ex.powtorzenia}" min="1" onchange="updateWorkoutExerciseParam(${i}, 'reps', this.value)" title="Powtórzenia">
+                <span>@</span>
+                <input type="number" class="param-input param-weight" value="${ex.weight || ex.ciezar}" min="0" step="0.5" onchange="updateWorkoutExerciseParam(${i}, 'weight', this.value)" title="Ciężar">
+                <span>kg</span>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" onclick="removeExerciseFromWorkout(${ex.id})">✕</button>
+        </div>
+    `).join('');
+}
+
+function moveExerciseInWorkout(index, direction) {
+    const newIndex = index + direction;
+    if (newIndex < 0 || newIndex >= currentWorkoutExercises.length) return;
+    
+    const temp = currentWorkoutExercises[index];
+    currentWorkoutExercises[index] = currentWorkoutExercises[newIndex];
+    currentWorkoutExercises[newIndex] = temp;
+    
+    updateViewWorkoutExercisesList();
+    // Note: Order is visual only for workouts, not saved to DB
+}
+
+async function updateWorkoutExerciseParam(index, param, value) {
+    const ex = currentWorkoutExercises[index];
+    const numValue = param === 'weight' ? parseFloat(value) || 0 : parseInt(value) || 1;
+    
+    // Update local
+    ex[param] = numValue;
+    
+    // Update on server
+    try {
+        await apiCall(`/api/workouts/${currentWorkoutId}/exercises/${ex.id}`, {
+            method: 'PUT',
+            body: JSON.stringify({
+                series: ex.series || ex.serie,
+                weight: ex.weight || ex.ciezar,
+                reps: ex.reps || ex.powtorzenia
+            })
+        });
+        
+        // Reload stats
+        loadStats();
+    } catch (error) {
+        console.error('Error updating exercise:', error);
+    }
+}
+
+async function addExerciseToExistingWorkout() {
+    const select = document.getElementById('workoutAddExerciseSelect');
+    const exerciseId = select?.value;
+    const exerciseName = select?.options[select.selectedIndex]?.dataset?.name;
+    const series = document.getElementById('workoutAddExerciseSeries')?.value || 3;
+    const weight = document.getElementById('workoutAddExerciseWeight')?.value || 0;
+    const reps = document.getElementById('workoutAddExerciseReps')?.value || 10;
+    
+    if (!exerciseId) {
+        alert('Wybierz ćwiczenie');
         return;
     }
     
@@ -341,95 +948,68 @@ async function addExerciseToWorkout() {
             method: 'POST',
             body: JSON.stringify({
                 exercise_id: parseInt(exerciseId),
-                series_number: parseInt(series),
+                series: parseInt(series),
                 weight: parseFloat(weight),
                 reps: parseInt(reps)
             })
         });
         
-        if (data.data) {
-            workoutExercises.push(data.data);
-            updateExercisesList();
-            
-            // Clear inputs
-            document.getElementById('seriesInput').value = '';
-            document.getElementById('weightInput').value = '';
-            document.getElementById('repsInput').value = '';
-        }
+        currentWorkoutExercises.push({
+            id: data.data?.id,
+            exercise_id: exerciseId,
+            exercise_name: exerciseName,
+            series: parseInt(series),
+            weight: parseFloat(weight),
+            reps: parseInt(reps)
+        });
+        
+        updateViewWorkoutExercisesList();
+        select.value = '';
+        
+        // Reload dashboard stats
+        loadStats();
+        loadRecentWorkouts();
     } catch (error) {
         alert('Błąd: ' + error.message);
     }
 }
 
-function updateExercisesList() {
-    const container = document.getElementById('exercisesList');
-    if (!container) return;
-    
-    if (workoutExercises.length === 0) {
-        container.innerHTML = '<p class="text-secondary">Brak ćwiczeń</p>';
-        return;
-    }
-    
-    container.innerHTML = workoutExercises.map((ex, index) => `
-        <div class="list-item">
-            <div class="list-item-header">
-                <strong>${ex.exercise_name || 'Ćwiczenie'}</strong>
-                <button class="btn btn-small btn-danger" onclick="removeExerciseFromWorkout(${index})">
-                    Usuń
-                </button>
-            </div>
-            <div class="list-item-body">
-                ${ex.series_number} serie × ${ex.reps} powtórzeń @ ${ex.weight} kg
-            </div>
-        </div>
-    `).join('');
-}
-
-async function removeExerciseFromWorkout(index) {
-    const exercise = workoutExercises[index];
-    
+async function removeExerciseFromWorkout(exerciseId) {
     try {
-        await apiCall(`/api/workouts/${currentWorkoutId}/exercises/${exercise.id}`, {
+        await apiCall(`/api/workouts/${currentWorkoutId}/exercises/${exerciseId}`, {
             method: 'DELETE'
         });
         
-        workoutExercises.splice(index, 1);
-        updateExercisesList();
+        currentWorkoutExercises = currentWorkoutExercises.filter(ex => ex.id !== exerciseId);
+        updateViewWorkoutExercisesList();
+        
+        // Reload dashboard stats
+        loadStats();
+        loadRecentWorkouts();
     } catch (error) {
         alert('Błąd: ' + error.message);
     }
 }
 
-// ===== WORKOUT: COMPLETE =====
-async function completeWorkout() {
-    if (!currentWorkoutId) return;
-    
-    if (workoutExercises.length === 0) {
-        alert('Dodaj przynajmniej jedno ćwiczenie!');
-        return;
-    }
-    
-    clearInterval(workoutTimer);
-    const durationMinutes = Math.ceil(workoutSeconds / 60);
+async function saveWorkoutChanges() {
+    const date = document.getElementById('editWorkoutDate')?.value;
+    const duration = document.getElementById('editWorkoutDuration')?.value;
+    const notes = document.getElementById('editWorkoutNotes')?.value;
     
     try {
-        await apiCall(`/api/workouts/${currentWorkoutId}/complete`, {
+        await apiCall(`/api/workouts/${currentWorkoutId}`, {
             method: 'PUT',
             body: JSON.stringify({
-                duration_minutes: durationMinutes
+                date: date,
+                duration: parseInt(duration) || 0,
+                notes: notes
             })
         });
         
-        alert('Trening zakończony! 🎉');
-        closeModal('activeWorkoutModal');
-        
-        // Reset
-        currentWorkoutId = null;
-        workoutExercises = [];
-        workoutSeconds = 0;
-        
-        // Reload dashboard
-        await loadDashboard();
+        alert('Trening zaktualizowany! 🎉');
+        closeModal('viewWorkoutModal');
+        loadRecentWorkouts();
+        loadStats();
     } catch (error) {
         alert('Błąd: ' + error.message);
     }
@@ -454,7 +1034,7 @@ async function loadAllExercises(category = null, query = null) {
         }
         
         const data = await apiCall(endpoint);
-        allExercises = data.data || [];
+        allExercises = data.data?.exercises || data.data || [];
         renderExercises();
     } catch (error) {
         console.error('Error loading exercises:', error);
@@ -462,7 +1042,7 @@ async function loadAllExercises(category = null, query = null) {
 }
 
 function renderExercises() {
-    const container = document.getElementById('exercisesGrid');
+    const container = document.getElementById('exercisesList');
     if (!container) return;
     
     if (allExercises.length === 0) {
@@ -476,14 +1056,14 @@ function renderExercises() {
     
     container.innerHTML = allExercises.map(ex => `
         <div class="exercise-card">
-            <div class="exercise-card-name">${ex.name}</div>
-            <div class="exercise-card-category">${ex.category}</div>
+            <div class="exercise-card-name">${ex.nazwa}</div>
+            <div class="exercise-card-category">${ex.kategoria}</div>
         </div>
     `).join('');
 }
 
 function searchExercises() {
-    const query = document.getElementById('exerciseSearch')?.value;
+    const query = document.getElementById('exerciseSearchInput')?.value;
     if (query && query.length >= 2) {
         loadAllExercises(null, query);
     } else {
@@ -493,7 +1073,7 @@ function searchExercises() {
 
 function filterByCategory(category) {
     // Update active button
-    document.querySelectorAll('.category-btn').forEach(btn => {
+    document.querySelectorAll('.filter-btn').forEach(btn => {
         btn.classList.remove('active');
     });
     event.target.classList.add('active');
@@ -505,6 +1085,8 @@ function filterByCategory(category) {
     }
 }
 
+// Already handled by event listeners in init
+
 // ===== LOGOUT =====
 async function logout() {
     try {
@@ -513,17 +1095,6 @@ async function logout() {
     } catch (error) {
         console.error('Error logging out:', error);
         window.location.href = '/login';
-    }
-}
-
-// ===== VIEW WORKOUT DETAILS =====
-async function viewWorkout(workoutId) {
-    try {
-        const data = await apiCall(`/api/workouts/${workoutId}`);
-        // TODO: Show workout details in modal
-        console.log('Workout details:', data);
-    } catch (error) {
-        console.error('Error loading workout:', error);
     }
 }
 
@@ -540,10 +1111,306 @@ async function loadDashboard() {
 
 // ===== INITIALIZE =====
 document.addEventListener('DOMContentLoaded', () => {
+    console.log('🚀 Initializing DevLift...');
     initTheme();
     
     // Check if we're on dashboard page
     if (document.getElementById('totalWorkouts')) {
+        console.log('📊 Loading dashboard...');
         loadDashboard();
+        
+        // Event listeners for buttons
+        const addWorkoutBtn = document.getElementById('addWorkoutBtn');
+        const viewExBtn = document.getElementById('viewExercisesBtn');
+        const viewStatsBtn = document.getElementById('viewStatsBtn');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const createTrainingBtn = document.getElementById('createTrainingBtn');
+        const useTrainingBtn = document.getElementById('useTrainingBtn');
+        const deleteTrainingBtn = document.getElementById('deleteTrainingBtn');
+        
+        addWorkoutBtn?.addEventListener('click', () => {
+            console.log('✅ Add workout clicked');
+            openAddWorkoutModal();
+        });
+        viewExBtn?.addEventListener('click', () => {
+            console.log('✅ View exercises clicked');
+            openExercisesModal();
+        });
+        viewStatsBtn?.addEventListener('click', () => {
+            console.log('✅ View stats clicked');
+            openStatsModal();
+        });
+        logoutBtn?.addEventListener('click', () => {
+            console.log('✅ Logout clicked');
+            logout();
+        });
+        createTrainingBtn?.addEventListener('click', () => {
+            console.log('✅ Create training clicked');
+            openCreateTrainingModal();
+        });
+        useTrainingBtn?.addEventListener('click', () => {
+            console.log('✅ Use training clicked');
+            useTrainingPlan();
+        });
+        deleteTrainingBtn?.addEventListener('click', () => {
+            console.log('✅ Delete training clicked');
+            deleteTrainingPlan();
+        });
+        
+        // Edit training button
+        const editTrainingBtn = document.getElementById('editTrainingBtn');
+        editTrainingBtn?.addEventListener('click', () => {
+            console.log('✅ Edit training clicked');
+            openEditTrainingModal();
+        });
+        
+        // Add workout form
+        const addWorkoutForm = document.getElementById('addWorkoutForm');
+        addWorkoutForm?.addEventListener('submit', (e) => {
+            console.log('✅ Add workout form submitted');
+            e.preventDefault();
+            saveWorkout();
+        });
+        
+        // Create training form
+        const createTrainingForm = document.getElementById('createTrainingForm');
+        createTrainingForm?.addEventListener('submit', (e) => {
+            console.log('✅ Create training form submitted');
+            e.preventDefault();
+            createTraining();
+        });
+        
+        // Edit training form
+        const editTrainingForm = document.getElementById('editTrainingForm');
+        editTrainingForm?.addEventListener('submit', (e) => {
+            console.log('✅ Edit training form submitted');
+            e.preventDefault();
+            saveEditTraining();
+        });
+        
+        // Exercise search
+        const searchInput = document.getElementById('exerciseSearchInput');
+        searchInput?.addEventListener('input', () => {
+            console.log('✅ Search input changed');
+            searchExercises();
+        });
+        
+        // Category filters
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                console.log('✅ Filter clicked:', e.target.dataset.category);
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                const category = e.target.dataset.category;
+                if (category === 'all') {
+                    loadAllExercises();
+                } else {
+                    loadAllExercises(category);
+                }
+            });
+        });
+        
+        console.log('✅ All event listeners attached');
     }
 });
+
+// ===== LOAD TRAINING PLANS FOR MODAL =====
+// ===== STATS MODAL =====
+async function openStatsModal() {
+    showModal('statsModal');
+    await loadStatsModal();
+}
+
+async function loadStatsModal() {
+    try {
+        // Load summary stats
+        const statsData = await apiCall('/api/stats');
+        const summaryContainer = document.getElementById('statsSummary');
+        
+        if (summaryContainer && statsData.data) {
+            const stats = statsData.data;
+            summaryContainer.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-icon">🏋️</div>
+                    <div class="stat-info">
+                        <h3>${stats.total_workouts || 0}</h3>
+                        <p>Treningi</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📊</div>
+                    <div class="stat-info">
+                        <h3>${stats.total_volume ? Math.round(stats.total_volume) + ' kg' : '0 kg'}</h3>
+                        <p>Całkowity Volume</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">⏱️</div>
+                    <div class="stat-info">
+                        <h3>${stats.avg_workout_time ? Math.round(stats.avg_workout_time) + ' min' : '-'}</h3>
+                        <p>Śr. czas treningu</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Load exercise progress
+        const progressData = await apiCall('/api/stats/exercises');
+        const progressContainer = document.getElementById('statsProgress');
+        
+        if (progressContainer) {
+            const exercises = progressData.data || [];
+            
+            if (exercises.length === 0) {
+                progressContainer.innerHTML = '<p class="text-muted">Brak danych o postępach</p>';
+            } else {
+                progressContainer.innerHTML = exercises.map(ex => `
+                    <div class="progress-item">
+                        <div class="progress-name">${ex.exercise_name}</div>
+                        <div class="progress-stats">
+                            <span>Max: <strong>${ex.max_weight || 0} kg</strong></span>
+                            <span>Wykonano: <strong>${ex.times_done}x</strong></span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+    } catch (error) {
+        console.error('Error loading stats modal:', error);
+    }
+}
+
+// ===== CREATE TRAINING =====
+let trainingPlanExercises = [];
+
+async function openCreateTrainingModal() {
+    trainingPlanExercises = [];
+    document.getElementById('createTrainingForm')?.reset();
+    updateTrainingExercisesList();
+    await loadExercisesForTrainingModal();
+    showModal('createTrainingModal');
+}
+
+async function loadExercisesForTrainingModal() {
+    try {
+        const data = await apiCall('/api/exercises');
+        const select = document.getElementById('trainingExerciseSelect');
+        const exercises = data.data?.exercises || [];
+        
+        if (select) {
+            select.innerHTML = '<option value="">Wybierz ćwiczenie...</option>' +
+                exercises.map(ex => `<option value="${ex.id}" data-name="${ex.nazwa}">${ex.nazwa} (${ex.kategoria})</option>`).join('');
+        }
+    } catch (error) {
+        console.error('Error loading exercises for training modal:', error);
+    }
+}
+
+function addExerciseToTrainingPlan() {
+    const select = document.getElementById('trainingExerciseSelect');
+    const exerciseId = select?.value;
+    const exerciseName = select?.options[select.selectedIndex]?.dataset?.name || select?.options[select.selectedIndex]?.text;
+    const series = document.getElementById('trainingExerciseSeries')?.value || 3;
+    const weight = document.getElementById('trainingExerciseWeight')?.value || 0;
+    const reps = document.getElementById('trainingExerciseReps')?.value || 10;
+    
+    if (!exerciseId) {
+        alert('Wybierz ćwiczenie');
+        return;
+    }
+    
+    // Check if already added
+    if (trainingPlanExercises.find(e => e.exercise_id == exerciseId)) {
+        alert('To ćwiczenie jest już dodane');
+        return;
+    }
+    
+    trainingPlanExercises.push({
+        exercise_id: parseInt(exerciseId),
+        exercise_name: exerciseName,
+        series_domyslne: parseInt(series),
+        ciezar_domyslny: parseFloat(weight),
+        powtorzenia_domyslne: parseInt(reps),
+        kolejnosc: trainingPlanExercises.length + 1
+    });
+    
+    updateTrainingExercisesList();
+    
+    // Reset inputs
+    select.value = '';
+    document.getElementById('trainingExerciseSeries').value = 3;
+    document.getElementById('trainingExerciseWeight').value = 0;
+    document.getElementById('trainingExerciseReps').value = 10;
+}
+
+function removeExerciseFromTrainingPlan(index) {
+    trainingPlanExercises.splice(index, 1);
+    // Update kolejnosc
+    trainingPlanExercises.forEach((ex, i) => ex.kolejnosc = i + 1);
+    updateTrainingExercisesList();
+}
+
+function updateTrainingExercisesList() {
+    const container = document.getElementById('trainingExercisesList');
+    if (!container) return;
+    
+    if (trainingPlanExercises.length === 0) {
+        container.innerHTML = '<p class="text-muted">Brak ćwiczeń - dodaj powyżej</p>';
+        return;
+    }
+    
+    container.innerHTML = trainingPlanExercises.map((ex, i) => `
+        <div class="training-exercise-item">
+            <span class="exercise-order">${i + 1}.</span>
+            <span class="exercise-name">${ex.exercise_name}</span>
+            <span class="exercise-details">${ex.series_domyslne}x${ex.powtorzenia_domyslne} @ ${ex.ciezar_domyslny}kg</span>
+            <button type="button" class="btn btn-danger btn-sm" onclick="removeExerciseFromTrainingPlan(${i})">✕</button>
+        </div>
+    `).join('');
+}
+
+async function createTraining() {
+    const nazwa = document.getElementById('trainingName')?.value;
+    const opis = document.getElementById('trainingDescription')?.value || '';
+    
+    if (!nazwa) {
+        alert('Podaj nazwę planu');
+        return;
+    }
+    
+    try {
+        // 1. Create training
+        const createData = await apiCall('/api/trainings', {
+            method: 'POST',
+            body: JSON.stringify({ nazwa, opis, typ: 'custom' })
+        });
+        
+        const trainingId = createData.data?.id;
+        
+        // 2. Add exercises to training
+        if (trainingId && trainingPlanExercises.length > 0) {
+            for (const ex of trainingPlanExercises) {
+                await apiCall(`/api/trainings/${trainingId}/exercises`, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        exercise_id: ex.exercise_id,
+                        kolejnosc: ex.kolejnosc,
+                        series_domyslne: ex.series_domyslne,
+                        ciezar_domyslny: ex.ciezar_domyslny,
+                        powtorzenia_domyslne: ex.powtorzenia_domyslne
+                    })
+                });
+            }
+        }
+        
+        closeModal('createTrainingModal');
+        const savedCount = trainingPlanExercises.length;
+        trainingPlanExercises = [];
+        document.getElementById('createTrainingForm')?.reset();
+        await loadTrainingPlans();
+        
+        alert(`Plan "${nazwa}" utworzony${savedCount > 0 ? ` z ${savedCount} ćwiczeniami` : ''}! 🎉`);
+    } catch (error) {
+        alert('Błąd: ' + error.message);
+    }
+}

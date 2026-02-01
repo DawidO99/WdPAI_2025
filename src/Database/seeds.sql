@@ -1,12 +1,14 @@
 -- Seed data for DevLift
 -- Insert test data
+-- Passwords: admin123@A (admin), Test123@A (john_fitness), Jane123@A (jane_gains)
 
--- Insert users (password123 hashed)
-INSERT INTO users (username, password, email, imie, nazwisko, waga, wzrost, wiek, plec, cel, rola, motyw)
+-- Insert users
+-- Passwords hashed with Argon2ID (generated with PHP: password_hash('password', PASSWORD_ARGON2ID))
+INSERT INTO users (username, password, email, imie, nazwisko, waga, wzrost, wiek, plec, cel, rola, motyw, created_at, updated_at)
 VALUES
-    ('admin', '$2y$10$tF/N2pxxaOgGHWt.OB/BQ.sucnLmwPySYUV7F1KAE7nt4R6wDh4KG', 'admin@devlift.local', 'Admin', 'User', 80.5, 180, 30, 'M', 'muscle', 'admin', 'dark'),
-    ('john_fitness', '$2y$10$tF/N2pxxaOgGHWt.OB/BQ.sucnLmwPySYUV7F1KAE7nt4R6wDh4KG', 'john@devlift.local', 'John', 'Doe', 75.0, 175, 25, 'M', 'strength', 'user', 'light'),
-    ('jane_gains', '$2y$10$tF/N2pxxaOgGHWt.OB/BQ.sucnLmwPySYUV7F1KAE7nt4R6wDh4KG', 'jane@devlift.local', 'Jane', 'Smith', 65.0, 168, 28, 'F', 'muscle', 'user', 'forWomen');
+    ('admin', '$argon2id$v=19$m=19456,t=2,p=1$WkN4dWZoRVlEWnJ5TTg3OA$PzKXJz6FkI+E7hOlNpnfuXYEGa8J3jVTIVz2oW2ZPFM', 'admin@devlift.local', 'Admin', 'System', 80.5, 180, 30, 'M', 'administration', 'admin', 'dark', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('john_fitness', '$argon2id$v=19$m=19456,t=2,p=1$dXJ6UjJxcU5LMERMNWhOdw$Kev2lYKBcX0jKiHZv6SyL2u1Ym8gRYBKxJw9pNTCbOk', 'john@devlift.local', 'John', 'Doe', 75.0, 175, 25, 'M', 'strength', 'user', 'light', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('jane_gains', '$argon2id$v=19$m=19456,t=2,p=1$Y29KdXozczRsVDZKSzFLUg$nVZSFtNWWvGQ7wHw6uBz5gqaLRh5qlKH8sZM3K8PU8U', 'jane@devlift.local', 'Jane', 'Smith', 65.0, 168, 28, 'F', 'muscle', 'user', 'forWomen', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 -- Insert exercises
 INSERT INTO exercises (nazwa, opis, kategoria, typ)

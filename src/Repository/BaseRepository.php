@@ -81,11 +81,26 @@ abstract class BaseRepository {
         $stmt = $this->db->prepare($query);
 
         foreach ($data as $key => $value) {
-            $stmt->bindValue(":{$key}", $value);
+            $type = $this->getPdoType($value);
+            $stmt->bindValue(":{$key}", $value, $type);
         }
 
         $stmt->execute();
         return (int) $this->db->lastInsertId("{$this->table}_id_seq");
+    }
+    
+    /**
+     * Get PDO param type for value
+     */
+    protected function getPdoType($value): int {
+        if (is_bool($value)) {
+            return PDO::PARAM_BOOL;
+        } elseif (is_int($value)) {
+            return PDO::PARAM_INT;
+        } elseif (is_null($value)) {
+            return PDO::PARAM_NULL;
+        }
+        return PDO::PARAM_STR;
     }
 
     /**

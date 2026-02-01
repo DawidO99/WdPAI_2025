@@ -36,17 +36,17 @@ class TrainingService extends BaseService {
     }
 
     /**
-     * Create training
+     * Create training for user
      */
-    public function create(int $userId, array $data): int {
+    public function createTraining(int $userId, array $data): int {
         $this->validate($data);
         return $this->repository->createTraining($userId, $data);
     }
 
     /**
-     * Update training
+     * Update training for user
      */
-    public function update(int $trainingId, int $userId, array $data): bool {
+    public function updateTraining(int $trainingId, int $userId, array $data): bool {
         if (!$this->repository->userOwnsTraining($trainingId, $userId)) {
             throw new \Exception("Unauthorized - you don't own this training");
         }
@@ -70,9 +70,9 @@ class TrainingService extends BaseService {
     }
 
     /**
-     * Delete training
+     * Delete training for user
      */
-    public function delete(int $trainingId, int $userId): bool {
+    public function deleteTraining(int $trainingId, int $userId): bool {
         if (!$this->repository->userOwnsTraining($trainingId, $userId)) {
             throw new \Exception("Unauthorized - you don't own this training");
         }

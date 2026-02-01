@@ -5,6 +5,10 @@ namespace App\Service;
 abstract class BaseService {
     protected $repository;
 
+    public function __construct() {
+        // Repository should be set in child classes
+    }
+
     /**
      * Get all records
      */

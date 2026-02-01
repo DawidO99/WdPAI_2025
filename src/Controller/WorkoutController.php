@@ -21,8 +21,9 @@ class WorkoutController extends BaseController {
             $data = $this->getJsonBody();
             $trainingId = $data['training_id'] ?? null;
             $notes = $data['notes'] ?? null;
+            $date = $data['date'] ?? null;
 
-            $session = $this->service->startSession($userId, $trainingId, $notes);
+            $session = $this->service->startSession($userId, $trainingId, $notes, $date);
             $this->success($session, 201);
         } catch (\Exception $e) {
             $code = ($e->getMessage() === 'Unauthorized') ? 403 : 400;
@@ -143,6 +144,46 @@ class WorkoutController extends BaseController {
             $this->service->completeSession($id, $userId, (int)$data['duration']);
             $this->success(['message' => 'Completed']);
         } catch (\Exception $e) {
+            $this->error($e->getMessage(), 400);
+        }
+    }
+
+    public function copyFromPlan($workoutId, $planId) {
+        $userId = $this->getCurrentUserId();
+        if (!$userId) {
+            return $this->error('Unauthorized', 401);
+        }
+
+        try {
+            $result = $this->service->copyExercisesFromPlan($workoutId, $planId, $userId);
+            $this->success($result, 201);
+        } catch (\Exception $e) {
+            if ($e->getMessage() === 'Unauthorized') {
+                return $this->error('Forbidden', 403);
+            }
+            $this->error($e->getMessage(), 400);
+        }
+    }
+
+    public function updateWorkout($id) {
+        $id = (int)$id;
+        $userId = $this->getCurrentUserId();
+        if (!$userId) {
+            return $this->error('Unauthorized', 401);
+        }
+
+        try {
+            $data = $this->getJsonBody();
+            $date = $data['date'] ?? null;
+            $duration = isset($data['duration']) ? (int)$data['duration'] : null;
+            $notes = $data['notes'] ?? null;
+
+            $this->service->updateSession($id, $userId, $date, $duration, $notes);
+            $this->success(['message' => 'Updated']);
+        } catch (\Exception $e) {
+            if ($e->getMessage() === 'Unauthorized') {
+                return $this->error('Forbidden', 403);
+            }
             $this->error($e->getMessage(), 400);
         }
     }

@@ -20,7 +20,7 @@ class WorkoutService extends BaseService {
     /**
      * Start new workout session
      */
-    public function startSession(int $userId, ?int $trainingId = null, ?string $notes = null): array {
+    public function startSession(int $userId, ?int $trainingId = null, ?string $notes = null, ?string $date = null): array {
         // Validate training exists if provided
         if ($trainingId !== null) {
             $training = $this->trainingRepository->getById($trainingId);
@@ -32,13 +32,13 @@ class WorkoutService extends BaseService {
             }
         }
 
-        $sessionId = $this->repository->createSession($userId, $trainingId, $notes);
+        $sessionId = $this->repository->createSession($userId, $trainingId, $notes, null, $date);
 
         return [
             'id' => $sessionId,
             'user_id' => $userId,
             'training_id' => $trainingId,
-            'date' => date('Y-m-d H:i:s'),
+            'date' => $date ?? date('Y-m-d H:i:s'),
             'exercises' => [],
         ];
     }
@@ -177,6 +177,21 @@ class WorkoutService extends BaseService {
     }
 
     /**
+     * Update workout session (date, duration, notes)
+     */
+    public function updateSession(int $sessionId, int $userId, ?string $date, ?int $duration, ?string $notes): bool {
+        if (!$this->repository->userOwnsSession($sessionId, $userId)) {
+            throw new \Exception("Unauthorized");
+        }
+
+        if ($duration !== null && ($duration < 0 || $duration > 1440)) {
+            throw new \Exception("Duration must be between 0 and 1440 minutes");
+        }
+
+        return $this->repository->updateSession($sessionId, $date, $duration, $notes);
+    }
+
+    /**
      * Get user stats
      */
     public function getUserStats(int $userId): array {
@@ -192,6 +207,49 @@ class WorkoutService extends BaseService {
         }
 
         return $stats;
+    }
+
+    /**
+     * Copy exercises from training plan to workout
+     */
+    public function copyExercisesFromPlan(int $workoutId, int $planId, int $userId): array {
+        // Validate workout ownership
+        if (!$this->repository->userOwnsSession($workoutId, $userId)) {
+            throw new \Exception("Unauthorized");
+        }
+
+        // Get training with exercises
+        $training = $this->trainingRepository->getWithExercises($planId);
+        if (!$training) {
+            throw new \Exception("Training plan not found");
+        }
+        
+        // Check ownership
+        if ($training['user_id'] != $userId) {
+            throw new \Exception("Unauthorized");
+        }
+
+        $exercises = $training['exercises'] ?? [];
+        $added = 0;
+
+        foreach ($exercises as $ex) {
+            $exerciseId = $ex['exercise_id'] ?? null;
+            if (!$exerciseId) continue;
+            
+            $this->repository->addExercise(
+                $workoutId,
+                (int)$exerciseId,
+                (int)($ex['default_series'] ?? 3),
+                (float)($ex['default_weight'] ?? 0),
+                (int)($ex['default_reps'] ?? 10)
+            );
+            $added++;
+        }
+
+        return [
+            'message' => 'Exercises copied from plan',
+            'exercises_added' => $added
+        ];
     }
 
     /**

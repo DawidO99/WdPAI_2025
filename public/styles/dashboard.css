@@ -190,13 +190,15 @@
 }
 
 .training-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
     background-color: var(--bg-secondary);
     border: 1px solid var(--border);
     border-radius: 0.75rem;
     padding: 1rem;
     margin-bottom: 0.75rem;
     transition: all 0.2s ease;
-    cursor: pointer;
 }
 
 .training-item:hover {
@@ -204,10 +206,15 @@
     border-color: var(--accent);
 }
 
+.training-info {
+    flex: 1;
+    cursor: pointer;
+}
+
 .training-name {
     font-weight: 600;
     color: var(--text-primary);
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.25rem;
 }
 
 .training-exercises {
@@ -295,6 +302,20 @@
     font-size: 3rem;
     font-weight: 700;
     font-family: 'Courier New', monospace;
+}
+
+/* ===== INPUT GROUP (select + button) ===== */
+.input-group {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.input-group select {
+    flex: 1;
+}
+
+.input-group .btn {
+    white-space: nowrap;
 }
 
 /* ===== EXERCISE SELECTOR ===== */
@@ -453,5 +474,302 @@
     
     .action-label {
         font-size: 1rem;
+    }
+}
+
+/* ===== ADD WORKOUT MODAL ===== */
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+
+.workout-source-tabs {
+    display: flex;
+    gap: 0;
+    margin-bottom: 1rem;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    border: 1px solid var(--border);
+}
+
+.tab-btn {
+    flex: 1;
+    padding: 0.75rem 1rem;
+    border: none;
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 0.875rem;
+    transition: all 0.2s ease;
+}
+
+.tab-btn:hover {
+    background: var(--bg-hover);
+}
+
+.tab-btn.active {
+    background: var(--accent);
+    color: white;
+}
+
+.tab-content {
+    display: none;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+.plan-preview {
+    background: var(--bg-secondary);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    max-height: 200px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+}
+
+.plan-preview-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    background: var(--bg-card);
+    border-radius: 0.25rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.875rem;
+}
+
+.plan-preview-item:last-child {
+    margin-bottom: 0;
+}
+
+.modal-actions {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+}
+
+.modal-actions .btn {
+    flex: 1;
+    min-width: 100px;
+}
+
+.workout-info {
+    background: var(--bg-secondary);
+    padding: 1rem;
+    border-radius: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.workout-info p {
+    margin: 0.5rem 0;
+}
+
+.training-exercise-item.new-item {
+    border-color: var(--accent);
+    background: rgba(var(--accent-rgb), 0.1);
+}
+
+.training-description {
+    color: var(--text-secondary);
+    font-style: italic;
+    margin-bottom: 1rem;
+    padding: 0.5rem;
+    background: var(--bg-secondary);
+    border-radius: 0.25rem;
+}
+
+.training-item-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+/* ===== CREATE TRAINING MODAL ===== */
+.add-exercise-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr auto;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    align-items: center;
+}
+
+.add-exercise-row .form-control {
+    padding: 0.5rem;
+}
+
+.training-exercises-list {
+    max-height: 250px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    padding: 0.5rem;
+    margin-bottom: 1rem;
+    background: var(--bg-secondary);
+}
+
+.training-exercise-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    background: var(--bg-card);
+    border-radius: 0.5rem;
+    margin-bottom: 0.5rem;
+    border: 1px solid var(--border);
+}
+
+.training-exercise-item:last-child {
+    margin-bottom: 0;
+}
+
+.training-exercise-item .exercise-order {
+    font-weight: bold;
+    color: var(--accent);
+    min-width: 24px;
+}
+
+.training-exercise-item .exercise-name {
+    flex: 1;
+    font-weight: 500;
+}
+
+.training-exercise-item .exercise-details {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+}
+
+.training-exercise-item .btn-sm {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+}
+
+/* Stats modal progress list */
+.progress-list {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.progress-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem;
+    background: var(--bg-secondary);
+    border-radius: 0.5rem;
+    margin-bottom: 0.5rem;
+    border: 1px solid var(--border);
+}
+
+.progress-item .progress-name {
+    font-weight: 500;
+}
+
+.progress-item .progress-stats {
+    display: flex;
+    gap: 1rem;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+}
+
+@media (max-width: 768px) {
+    .add-exercise-row {
+        grid-template-columns: 1fr 1fr;
+    }
+    
+    .add-exercise-row select {
+        grid-column: 1 / -1;
+    }
+}
+
+/* ===== EXERCISE REORDER & INLINE EDIT ===== */
+.exercise-reorder {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.btn-icon {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: var(--text-secondary);
+}
+
+.btn-icon:hover {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+}
+
+.btn-icon:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.param-input {
+    width: 50px;
+    padding: 4px 6px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 0.875rem;
+    text-align: center;
+    background: var(--bg-card);
+    color: var(--text-primary);
+}
+
+.param-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+}
+
+.param-weight {
+    width: 65px;
+}
+
+.exercise-params {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+.exercise-params span {
+    white-space: nowrap;
+}
+
+/* Training exercise item with reorder */
+.training-exercise-item.with-controls {
+    display: grid;
+    grid-template-columns: auto auto 1fr auto auto;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+/* Responsive adjustments for exercise items */
+@media (max-width: 600px) {
+    .training-exercise-item.with-controls {
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
+    }
+    
+    .exercise-reorder {
+        flex-direction: row;
+        justify-content: center;
+    }
+    
+    .exercise-params {
+        flex-wrap: wrap;
+        justify-content: center;
     }
 }

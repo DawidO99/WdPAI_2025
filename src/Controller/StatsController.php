@@ -22,9 +22,37 @@ class StatsController extends BaseController {
 
         try {
             $stats = $this->workoutService->getUserStats($userId);
-            $this->success($stats);
+            
+            // Map Polish names to English for frontend
+            $mappedStats = [
+                'total_workouts' => $stats['liczba_treningow'] ?? 0,
+                'current_weight' => $stats['aktualna_waga'] ?? null,
+                'last_workout' => $stats['ostatni_trening'] ?? null,
+                'avg_workout_time' => $stats['sredni_czas_treningu'] ?? null,
+                'total_volume' => $this->getTotalVolume($userId),
+                'username' => $stats['username'] ?? '',
+            ];
+            
+            $this->success($mappedStats);
         } catch (\Exception $e) {
             $this->error($e->getMessage(), 400);
+        }
+    }
+    
+    private function getTotalVolume(int $userId): float {
+        try {
+            $db = \App\Config\Database::getInstance();
+            $query = "SELECT COALESCE(SUM(fn_calculate_volume(we.serie, we.ciezar, we.powtorzenia)), 0) as total
+                      FROM workout_exercises we
+                      JOIN workout_sessions ws ON we.session_id = ws.id
+                      WHERE ws.user_id = :user_id";
+            $stmt = $db->prepare($query);
+            $stmt->bindValue(':user_id', $userId, \PDO::PARAM_INT);
+            $stmt->execute();
+            $result = $stmt->fetch(\PDO::FETCH_ASSOC);
+            return (float) ($result['total'] ?? 0);
+        } catch (\Exception $e) {
+            return 0;
         }
     }
 
@@ -37,7 +65,7 @@ class StatsController extends BaseController {
 
         try {
             $query = "SELECT * FROM v_exercise_progress 
-                      WHERE user_id = :user_id AND exercise_id = :exercise_id";
+                      WHERE id = :user_id AND exercise_id = :exercise_id";
 
             $db = \App\Config\Database::getInstance();
             $stmt = $db->prepare($query);
@@ -49,7 +77,18 @@ class StatsController extends BaseController {
             if (!$result) {
                 return $this->error('No data', 404);
             }
-            $this->success($result);
+            
+            // Map to frontend expected names
+            $mapped = [
+                'exercise_name' => $result['cwiczenie'],
+                'category' => $result['kategoria'],
+                'max_weight' => $result['max_ciezar'],
+                'avg_weight' => $result['sredni_ciezar'],
+                'times_done' => $result['ile_razy_wykonano'],
+                'last_performed' => $result['ostatnie_wykonanie'],
+                'total_volume' => $result['calkowita_objetosc'],
+            ];
+            $this->success($mapped);
         } catch (\Exception $e) {
             $this->error($e->getMessage(), 400);
         }
@@ -62,8 +101,8 @@ class StatsController extends BaseController {
         }
 
         try {
-            $query = "SELECT * FROM v_exercise_progress WHERE user_id = :user_id 
-                      ORDER BY times_performed DESC";
+            $query = "SELECT * FROM v_exercise_progress WHERE id = :user_id 
+                      ORDER BY ile_razy_wykonano DESC";
 
             $db = \App\Config\Database::getInstance();
             $stmt = $db->prepare($query);
@@ -71,7 +110,22 @@ class StatsController extends BaseController {
             $stmt->execute();
 
             $results = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-            $this->success(['exercises' => $results, 'count' => count($results)]);
+            
+            // Map to frontend expected names
+            $mapped = array_map(function($r) {
+                return [
+                    'exercise_id' => $r['exercise_id'],
+                    'exercise_name' => $r['cwiczenie'],
+                    'category' => $r['kategoria'],
+                    'max_weight' => $r['max_ciezar'],
+                    'avg_weight' => $r['sredni_ciezar'],
+                    'times_done' => $r['ile_razy_wykonano'],
+                    'last_performed' => $r['ostatnie_wykonanie'],
+                    'total_volume' => $r['calkowita_objetosc'],
+                ];
+            }, $results);
+            
+            $this->success($mapped);
         } catch (\Exception $e) {
             $this->error($e->getMessage(), 400);
         }
@@ -91,14 +145,14 @@ class StatsController extends BaseController {
                 throw new \Exception("Month must be 1-12");
             }
 
-            $query = "SELECT DATE(ws.date) as date, COUNT(DISTINCT ws.id) as workouts,
+            $query = "SELECT DATE(ws.data) as date, COUNT(DISTINCT ws.id) as workouts,
                         SUM(fn_calculate_volume(we.series, we.weight, we.reps)) as total_volume
                       FROM workout_sessions ws
                       LEFT JOIN workout_exercises we ON ws.id = we.session_id
                       WHERE ws.user_id = :user_id
-                        AND EXTRACT(YEAR FROM ws.date) = :year
-                        AND EXTRACT(MONTH FROM ws.date) = :month
-                      GROUP BY DATE(ws.date) ORDER BY date DESC";
+                        AND EXTRACT(YEAR FROM ws.data) = :year
+                        AND EXTRACT(MONTH FROM ws.data) = :month
+                      GROUP BY DATE(ws.data) ORDER BY date DESC";
 
             $db = \App\Config\Database::getInstance();
             $stmt = $db->prepare($query);

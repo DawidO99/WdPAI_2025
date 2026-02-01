@@ -9,11 +9,16 @@ class SessionManager {
     private const COOKIE_SAMESITE = 'Lax';
 
     public static function init(): void {
+        // Already started - do nothing
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            return;
+        }
+
         // Get session lifetime from env
         $lifetime = (int) getenv('SESSION_LIFETIME') ?: self::DEFAULT_LIFETIME;
         $sessionName = getenv('SESSION_NAME') ?: 'devlift_session';
 
-        // Set session cookie parameters
+        // Set session cookie parameters only if session not started
         session_set_cookie_params([
             'lifetime' => $lifetime,
             'path' => '/',

@@ -2,6 +2,11 @@
 
 namespace App\Controller;
 
+use App\Middleware\AuthMiddleware;
+use App\Middleware\RoleMiddleware;
+use App\Utils\Security;
+use App\Utils\CsrfToken;
+
 class BaseController {
     
     /**
@@ -96,35 +101,114 @@ class BaseController {
     }
 
     /**
+     * Check if user is authenticated
+     */
+    protected function isAuthenticated(): bool {
+        return AuthMiddleware::isAuthenticated();
+    }
+
+    /**
+     * Get current user data
+     */
+    protected function getCurrentUser(): ?array {
+        return AuthMiddleware::getCurrentUser();
+    }
+
+    /**
+     * Require authentication
+     */
+    protected function requireAuth(): void {
+        AuthMiddleware::require();
+    }
+
+    /**
+     * Require admin role
+     */
+    protected function requireAdmin(): void {
+        RoleMiddleware::requireAdmin();
+    }
+
+    /**
+     * Require guest (not authenticated)
+     */
+    protected function requireGuest(): void {
+        AuthMiddleware::requireGuest();
+    }
+
+    /**
      * Validate CSRF token
      */
-    protected function validateCSRFToken(): bool {
-        if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-            return true;
-        }
-
-        $token = $_POST[getenv('CSRF_TOKEN_NAME')] ?? null;
-        
-        if (!$token || $token !== $_SESSION[getenv('CSRF_TOKEN_NAME')] ?? null) {
-            return false;
-        }
-
-        return true;
+    protected function validateCsrfToken(): void {
+        CsrfToken::require();
     }
 
     /**
-     * Generate CSRF token
+     * Get CSRF token
      */
-    protected function generateCSRFToken(): string {
-        $token = bin2hex(random_bytes(32));
-        $_SESSION[getenv('CSRF_TOKEN_NAME')] = $token;
-        return $token;
+    protected function getCsrfToken(): string {
+        return CsrfToken::generate();
     }
 
     /**
-     * Get current user ID from session
+     * Escape output for XSS protection
+     */
+    protected function escape($value): string {
+        return Security::escape($value);
+    }
+
+    /**
+     * Sanitize input string
+     */
+    protected function sanitizeString(string $input, int $maxLength = 255): string {
+        return Security::sanitizeString($input, $maxLength);
+    }
+
+    /**
+     * Sanitize email
+     */
+    protected function sanitizeEmail(string $email): string {
+        return Security::sanitizeEmail($email);
+    }
+
+    /**
+     * Validate email format
+     */
+    protected function validateEmail(string $email): bool {
+        return Security::validateEmail($email);
+    }
+
+    /**
+     * Validate password strength
+     */
+    protected function validatePasswordStrength(string $password): bool {
+        return Security::validatePasswordStrength($password);
+    }
+
+    /**
+     * Hash password
+     */
+    protected function hashPassword(string $password): string {
+        return Security::hashPassword($password);
+    }
+
+    /**
+     * Verify password
+     */
+    protected function verifyPassword(string $password, string $hash): bool {
+        return Security::verifyPassword($password, $hash);
+    }
+
+    /**
+     * Validate length
+     */
+    protected function validateLength(string $value, int $min = 0, int $max = 255): bool {
+        return Security::validateLength($value, $min, $max);
+    }
+
+    /**
+     * Get current user ID from session (legacy)
      */
     protected function getCurrentUserId() {
-        return $_SESSION['user_id'] ?? null;
+        return AuthMiddleware::getCurrentUserId();
     }
 }

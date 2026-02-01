@@ -9,7 +9,12 @@ class TrainingRepository extends BaseRepository {
      * Get trainings by user ID
      */
     public function getByUserId(int $userId, int $limit = null, int $offset = 0): array {
-        $query = "SELECT * FROM {$this->table} WHERE user_id = :user_id ORDER BY created_at DESC";
+        $query = "SELECT t.*, COUNT(te.id) as exercise_count 
+                  FROM {$this->table} t
+                  LEFT JOIN training_exercises te ON t.id = te.training_id
+                  WHERE t.user_id = :user_id 
+                  GROUP BY t.id
+                  ORDER BY t.created_at DESC";
         
         if ($limit) {
             $query .= " LIMIT :limit OFFSET :offset";
@@ -51,7 +56,16 @@ class TrainingRepository extends BaseRepository {
             [':id' => $trainingId]
         );
         
-        return $stmt->fetch();
+        $result = $stmt->fetch();
+        
+        // Decode JSON exercises
+        if ($result && isset($result['exercises'])) {
+            $decoded = json_decode($result['exercises'], true);
+            // json_agg returns [null] when there are no exercises
+            $result['exercises'] = ($decoded && !($decoded[0] === null)) ? $decoded : [];
+        }
+        
+        return $result;
     }
 
     /**
@@ -142,5 +156,72 @@ class TrainingRepository extends BaseRepository {
         );
         
         return $stmt->fetch() !== false;
+    }
+
+    /**
+     * Create commit for training change
+     */
+    public function createCommit(\App\Model\TrainingCommit $commit): int {
+        $stmt = $this->db->prepare(
+            "INSERT INTO training_commits (user_id, training_id, typ_zmian, opis, stara_wartosc, nowa_wartosc) 
+             VALUES (:user_id, :training_id, :typ_zmian, :opis, :stara_wartosc, :nowa_wartosc)"
+        );
+
+        $stmt->bindValue(':user_id', $commit->getUserId(), \PDO::PARAM_INT);
+        $stmt->bindValue(':training_id', $commit->getTrainingId(), \PDO::PARAM_INT);
+        $stmt->bindValue(':typ_zmian', $commit->getTypZmian());
+        $stmt->bindValue(':opis', $commit->getOpis());
+        $stmt->bindValue(':stara_wartosc', $commit->getStaraWartosc());
+        $stmt->bindValue(':nowa_wartosc', $commit->getNowaWartosc());
+
+        $stmt->execute();
+        return (int) $this->db->lastInsertId('training_commits_id_seq');
+    }
+
+    /**
+     * Get commits for training
+     */
+    public function getCommits(int $trainingId, int $limit = 50): array {
+        $query = "SELECT * FROM training_commits WHERE training_id = :training_id ORDER BY created_at DESC LIMIT :limit";
+        $stmt = $this->db->prepare($query);
+        $stmt->bindValue(':training_id', $trainingId, \PDO::PARAM_INT);
+        $stmt->bindValue(':limit', $limit, \PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Get user's commits
+     */
+    public function getUserCommits(int $userId, int $limit = 100): array {
+        $query = "SELECT tc.*, t.nazwa as training_name 
+                  FROM training_commits tc
+                  JOIN trainings t ON tc.training_id = t.id
+                  WHERE tc.user_id = :user_id 
+                  ORDER BY tc.created_at DESC 
+                  LIMIT :limit";
+        $stmt = $this->db->prepare($query);
+        $stmt->bindValue(':user_id', $userId, \PDO::PARAM_INT);
+        $stmt->bindValue(':limit', $limit, \PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Get single commit
+     */
+    public function getCommit(int $commitId): ?array {
+        $query = "SELECT tc.*, t.nazwa as training_name, u.username
+                  FROM training_commits tc
+                  JOIN trainings t ON tc.training_id = t.id
+                  JOIN users u ON tc.user_id = u.id
+                  WHERE tc.id = :id";
+        $stmt = $this->db->prepare($query);
+        $stmt->bindValue(':id', $commitId, \PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetch(\PDO::FETCH_ASSOC) ?: null;
     }
 }

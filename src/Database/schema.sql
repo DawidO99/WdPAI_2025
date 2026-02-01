@@ -69,7 +69,7 @@ CREATE TABLE IF NOT EXISTS training_exercises (
 CREATE TABLE IF NOT EXISTS workout_sessions (
     id SERIAL PRIMARY KEY,
     user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    training_id INT NOT NULL REFERENCES trainings(id) ON DELETE CASCADE,
+    training_id INT REFERENCES trainings(id) ON DELETE SET NULL,
     data TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     czas_trwania INT,
     notatka TEXT,
