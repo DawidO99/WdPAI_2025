@@ -1105,8 +1105,21 @@ async function loadDashboard() {
         loadStats(),
         loadRecentWorkouts(),
         loadTrainingPlans(),
-        loadExerciseProgress()
+        loadExerciseProgress(),
+        loadCurrentWeight()
     ]);
+}
+
+// Load current weight for dashboard
+async function loadCurrentWeight() {
+    try {
+        const data = await apiCall('/api/measurements/stats');
+        if (data.data?.current_weight) {
+            document.getElementById('currentWeight').textContent = `${data.data.current_weight} kg`;
+        }
+    } catch (error) {
+        console.error('Error loading weight:', error);
+    }
 }
 
 // ===== INITIALIZE =====
@@ -1121,6 +1134,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         // Event listeners for buttons
         const addWorkoutBtn = document.getElementById('addWorkoutBtn');
+        const addMeasurementBtn = document.getElementById('addMeasurementBtn');
         const viewExBtn = document.getElementById('viewExercisesBtn');
         const viewStatsBtn = document.getElementById('viewStatsBtn');
         const logoutBtn = document.getElementById('logoutBtn');
@@ -1131,6 +1145,10 @@ document.addEventListener('DOMContentLoaded', () => {
         addWorkoutBtn?.addEventListener('click', () => {
             console.log('✅ Add workout clicked');
             openAddWorkoutModal();
+        });
+        addMeasurementBtn?.addEventListener('click', () => {
+            console.log('✅ Add measurement clicked');
+            openMeasurementsModal();
         });
         viewExBtn?.addEventListener('click', () => {
             console.log('✅ View exercises clicked');
@@ -1162,6 +1180,13 @@ document.addEventListener('DOMContentLoaded', () => {
         editTrainingBtn?.addEventListener('click', () => {
             console.log('✅ Edit training clicked');
             openEditTrainingModal();
+        });
+        
+        // Add measurement form
+        const addMeasurementForm = document.getElementById('addMeasurementForm');
+        addMeasurementForm?.addEventListener('submit', (e) => {
+            console.log('✅ Add measurement form submitted');
+            addMeasurement(e);
         });
         
         // Add workout form
@@ -1410,6 +1435,264 @@ async function createTraining() {
         await loadTrainingPlans();
         
         alert(`Plan "${nazwa}" utworzony${savedCount > 0 ? ` z ${savedCount} ćwiczeniami` : ''}! 🎉`);
+    } catch (error) {
+        alert('Błąd: ' + error.message);
+    }
+}
+
+// ===== BODY MEASUREMENTS =====
+let weightChart = null;
+
+async function openMeasurementsModal() {
+    showModal('measurementsModal');
+    
+    // Set default date to today
+    const dateInput = document.getElementById('measurementDate');
+    if (dateInput) {
+        dateInput.value = new Date().toISOString().split('T')[0];
+    }
+    
+    await loadMeasurementsData();
+}
+
+async function loadMeasurementsData() {
+    try {
+        console.log('📊 Loading measurements data...');
+        // Load stats, chart data, and measurements in parallel
+        const [statsData, chartData, measurementsData] = await Promise.all([
+            apiCall('/api/measurements/stats'),
+            apiCall('/api/measurements/chart?days=90'),
+            apiCall('/api/measurements')
+        ]);
+        
+        console.log('📊 Stats:', statsData);
+        console.log('📊 Chart:', chartData);
+        console.log('📊 Measurements:', measurementsData);
+        
+        updateMeasurementStats(statsData.data);
+        updateWeightChart(chartData.data);
+        updateMeasurementsList(measurementsData.data);
+        updateDashboardWeight(statsData.data);
+    } catch (error) {
+        console.error('Error loading measurements:', error);
+    }
+}
+
+function updateMeasurementStats(stats) {
+    if (!stats) return;
+    
+    // Update stat values
+    document.getElementById('statCurrentWeight').textContent = 
+        stats.current_weight ? `${stats.current_weight} kg` : '--';
+    
+    const changeEl = document.getElementById('statWeightChange');
+    if (stats.weight_change !== null) {
+        const sign = stats.weight_change > 0 ? '+' : '';
+        changeEl.textContent = `${sign}${stats.weight_change} kg`;
+        changeEl.className = 'stat-value ' + (stats.weight_change > 0 ? 'negative' : 'positive');
+    } else {
+        changeEl.textContent = '--';
+    }
+    
+    document.getElementById('statMinWeight').textContent = 
+        stats.min_weight ? `${stats.min_weight} kg` : '--';
+    document.getElementById('statMaxWeight').textContent = 
+        stats.max_weight ? `${stats.max_weight} kg` : '--';
+    
+    // Update BMI display
+    updateBMIDisplay(stats.bmi, stats.bmi_category);
+}
+
+function updateBMIDisplay(bmi, category) {
+    const bmiValue = document.getElementById('bmiValue');
+    const bmiCategory = document.getElementById('bmiCategory');
+    const bmiMarker = document.getElementById('bmiMarker');
+    
+    if (!bmi || !category) {
+        bmiValue.textContent = '--';
+        bmiCategory.textContent = 'Dodaj wzrost aby obliczyć BMI';
+        bmiCategory.className = 'bmi-category';
+        bmiMarker.style.display = 'none';
+        return;
+    }
+    
+    bmiValue.textContent = bmi.toFixed(1);
+    bmiCategory.textContent = category.label;
+    bmiCategory.className = 'bmi-category ' + category.category;
+    bmiMarker.style.display = 'block';
+    
+    // Position marker on scale (BMI 15-40 range)
+    const minBMI = 15;
+    const maxBMI = 40;
+    const percentage = Math.min(100, Math.max(0, ((bmi - minBMI) / (maxBMI - minBMI)) * 100));
+    bmiMarker.style.left = percentage + '%';
+}
+
+function updateWeightChart(data) {
+    console.log('📊 Chart data received:', data);
+    
+    const chartContainer = document.getElementById('weightChart')?.parentElement;
+    if (!chartContainer) {
+        console.error('Chart container not found');
+        return;
+    }
+    
+    // Ensure canvas exists
+    let ctx = document.getElementById('weightChart');
+    if (!ctx) {
+        chartContainer.innerHTML = '<canvas id="weightChart"></canvas>';
+        ctx = document.getElementById('weightChart');
+    }
+    
+    if (!data || !data.labels || data.labels.length === 0) {
+        console.log('📊 No data for chart');
+        // Don't destroy the canvas, just show message in container
+        if (weightChart) {
+            weightChart.destroy();
+            weightChart = null;
+        }
+        chartContainer.innerHTML = '<canvas id="weightChart"></canvas><p class="text-secondary" style="text-align:center;padding:2rem;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);">Brak danych - dodaj pierwszy pomiar</p>';
+        chartContainer.style.position = 'relative';
+        return;
+    }
+    
+    // Destroy existing chart
+    if (weightChart) {
+        weightChart.destroy();
+    }
+    
+    // Restore canvas if needed
+    if (!document.getElementById('weightChart')) {
+        chartContainer.innerHTML = '<canvas id="weightChart"></canvas>';
+        ctx = document.getElementById('weightChart');
+    }
+    
+    const isDark = document.body.dataset.theme === 'dark';
+    const gridColor = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)';
+    const textColor = isDark ? '#e0e0e0' : '#333';
+    
+    weightChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: data.labels,
+            datasets: [{
+                label: 'Waga (kg)',
+                data: data.weights,
+                borderColor: '#6c5ce7',
+                backgroundColor: 'rgba(108, 92, 231, 0.1)',
+                fill: true,
+                tension: 0.3,
+                pointRadius: 4,
+                pointHoverRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        label: (context) => `Waga: ${context.raw} kg`
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    grid: { color: gridColor },
+                    ticks: { color: textColor }
+                },
+                y: {
+                    grid: { color: gridColor },
+                    ticks: { 
+                        color: textColor,
+                        callback: (value) => value + ' kg'
+                    }
+                }
+            }
+        }
+    });
+}
+
+function updateMeasurementsList(measurements) {
+    const container = document.getElementById('measurementsList');
+    if (!container) return;
+    
+    if (!measurements || measurements.length === 0) {
+        container.innerHTML = '<p class="text-secondary">Brak pomiarów</p>';
+        return;
+    }
+    
+    container.innerHTML = measurements.map(m => {
+        const date = new Date(m.data).toLocaleDateString('pl-PL');
+        const bmi = m.wzrost ? (m.waga / Math.pow(m.wzrost / 100, 2)).toFixed(1) : null;
+        
+        return `
+            <div class="measurement-item" data-id="${m.id}">
+                <div class="measurement-info">
+                    <span class="measurement-date">${date}</span>
+                    <span class="measurement-weight">${m.waga} kg</span>
+                    ${bmi ? `<span class="measurement-bmi">BMI: ${bmi}</span>` : ''}
+                    ${m.wzrost ? `<span class="measurement-height">(${m.wzrost} cm)</span>` : ''}
+                </div>
+                <div class="measurement-actions">
+                    <button class="btn btn-sm btn-danger" onclick="deleteMeasurement(${m.id})">🗑️</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function updateDashboardWeight(stats) {
+    const weightEl = document.getElementById('currentWeight');
+    if (weightEl && stats?.current_weight) {
+        weightEl.textContent = `${stats.current_weight} kg`;
+    }
+}
+
+async function addMeasurement(event) {
+    event.preventDefault();
+    
+    const waga = parseFloat(document.getElementById('measurementWeight').value);
+    const wzrost = document.getElementById('measurementHeight').value 
+        ? parseInt(document.getElementById('measurementHeight').value) 
+        : null;
+    const data = document.getElementById('measurementDate').value || null;
+    
+    if (!waga || waga <= 0) {
+        alert('Podaj prawidłową wagę');
+        return;
+    }
+    
+    try {
+        await apiCall('/api/measurements', {
+            method: 'POST',
+            body: JSON.stringify({ waga, wzrost, data })
+        });
+        
+        // Reload data
+        await loadMeasurementsData();
+        
+        // Clear form
+        document.getElementById('measurementWeight').value = '';
+        
+        // Flash success
+        const btn = document.querySelector('#addMeasurementForm button[type="submit"]');
+        btn.textContent = '✅ Zapisano!';
+        setTimeout(() => btn.textContent = '💾 Zapisz', 1500);
+    } catch (error) {
+        alert('Błąd: ' + error.message);
+    }
+}
+
+async function deleteMeasurement(id) {
+    if (!confirm('Usunąć ten pomiar?')) return;
+    
+    try {
+        await apiCall(`/api/measurements/${id}`, { method: 'DELETE' });
+        await loadMeasurementsData();
     } catch (error) {
         alert('Błąd: ' + error.message);
     }

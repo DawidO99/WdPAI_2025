@@ -8,6 +8,7 @@ use App\Controller\ExerciseController;
 use App\Controller\TrainingController;
 use App\Controller\WorkoutController;
 use App\Controller\StatsController;
+use App\Controller\BodyMeasurementController;
 
 class routing {
     public static function run(string $path) {
@@ -163,6 +164,35 @@ class routing {
 
         if (self::route($method, $path, 'GET', '/api/stats$', function() {
             (new StatsController())->getUserStats();
+        })) return;
+
+        // Body Measurements routes
+        if (self::route($method, $path, 'GET', '/api/measurements/latest$', function() {
+            (new BodyMeasurementController())->latest();
+        })) return;
+
+        if (self::route($method, $path, 'GET', '/api/measurements/stats$', function() {
+            (new BodyMeasurementController())->stats();
+        })) return;
+
+        if (self::route($method, $path, 'GET', '/api/measurements/chart$', function() {
+            (new BodyMeasurementController())->chart();
+        })) return;
+
+        if (self::route($method, $path, 'GET', '/api/measurements$', function() {
+            (new BodyMeasurementController())->index();
+        })) return;
+
+        if (self::route($method, $path, 'POST', '/api/measurements$', function() {
+            (new BodyMeasurementController())->store();
+        })) return;
+
+        if (self::route($method, $path, 'PUT', '/api/measurements/(\d+)$', function($id) {
+            (new BodyMeasurementController())->update((int)$id);
+        })) return;
+
+        if (self::route($method, $path, 'DELETE', '/api/measurements/(\d+)$', function($id) {
+            (new BodyMeasurementController())->destroy((int)$id);
         })) return;
 
         // View routes

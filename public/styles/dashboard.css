@@ -773,3 +773,229 @@
         justify-content: center;
     }
 }
+
+/* ===== BODY MEASUREMENTS ===== */
+.measurement-form-section {
+    background: var(--card-bg);
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--border);
+}
+
+.measurement-form .form-row {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-end;
+    flex-wrap: wrap;
+}
+
+.measurement-form .form-group {
+    flex: 1;
+    min-width: 120px;
+}
+
+.measurement-form .btn {
+    flex-shrink: 0;
+    height: 42px;
+}
+
+/* BMI Section */
+.bmi-section {
+    margin-bottom: 1.5rem;
+}
+
+.bmi-card {
+    background: linear-gradient(135deg, var(--card-bg) 0%, var(--bg-secondary) 100%);
+    border-radius: 1rem;
+    padding: 1.5rem;
+    text-align: center;
+    border: 1px solid var(--border);
+}
+
+.bmi-value {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.bmi-value span:first-child {
+    font-size: 3rem;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+.bmi-value small {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.bmi-category {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    padding: 0.5rem 1rem;
+    border-radius: 2rem;
+    display: inline-block;
+}
+
+.bmi-category.underweight { background: rgba(52, 152, 219, 0.2); color: #3498db; }
+.bmi-category.normal { background: rgba(46, 204, 113, 0.2); color: #2ecc71; }
+.bmi-category.overweight { background: rgba(243, 156, 18, 0.2); color: #f39c12; }
+.bmi-category.obese { background: rgba(231, 76, 60, 0.2); color: #e74c3c; }
+
+.bmi-scale {
+    margin-top: 1rem;
+}
+
+.bmi-bar {
+    height: 12px;
+    border-radius: 6px;
+    background: linear-gradient(to right, 
+        #3498db 0%, #3498db 25%, 
+        #2ecc71 25%, #2ecc71 50%, 
+        #f39c12 50%, #f39c12 75%, 
+        #e74c3c 75%, #e74c3c 100%
+    );
+    position: relative;
+    margin-bottom: 0.5rem;
+}
+
+.bmi-marker {
+    position: absolute;
+    top: -4px;
+    width: 20px;
+    height: 20px;
+    background: white;
+    border: 3px solid var(--accent);
+    border-radius: 50%;
+    transform: translateX(-50%);
+    transition: left 0.5s ease;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.bmi-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+/* Weight Chart */
+.chart-section {
+    margin-bottom: 1.5rem;
+}
+
+.chart-container {
+    background: var(--card-bg);
+    border-radius: 0.75rem;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    height: 300px;
+}
+
+/* Measurement Stats */
+.measurement-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.measurement-stats .stat-item {
+    background: var(--card-bg);
+    border-radius: 0.75rem;
+    padding: 1rem;
+    text-align: center;
+    border: 1px solid var(--border);
+}
+
+.measurement-stats .stat-label {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.25rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.measurement-stats .stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+.measurement-stats .stat-value.positive { color: #2ecc71; }
+.measurement-stats .stat-value.negative { color: #e74c3c; }
+
+/* Measurements History */
+.measurements-history h3 {
+    margin-bottom: 1rem;
+}
+
+.measurements-list {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.measurement-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    background: var(--card-bg);
+    border-radius: 0.5rem;
+    margin-bottom: 0.5rem;
+    border: 1px solid var(--border);
+}
+
+.measurement-item:hover {
+    border-color: var(--accent);
+}
+
+.measurement-info {
+    display: flex;
+    gap: 2rem;
+    align-items: center;
+}
+
+.measurement-date {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    min-width: 100px;
+}
+
+.measurement-weight {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.measurement-bmi {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+.measurement-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+@media (max-width: 768px) {
+    .measurement-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .measurement-form .form-row {
+        flex-direction: column;
+    }
+    
+    .measurement-info {
+        flex-direction: column;
+        gap: 0.25rem;
+        align-items: flex-start;
+    }
+}

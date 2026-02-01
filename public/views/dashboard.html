@@ -59,6 +59,7 @@
         <section class="actions-section">
             <div class="action-buttons">
                 <button class="btn btn-primary btn-large" id="addWorkoutBtn">➕ Dodaj Trening</button>
+                <button class="btn btn-secondary btn-large" id="addMeasurementBtn">⚖️ Dodaj Pomiar</button>
                 <button class="btn btn-secondary btn-large" id="viewExercisesBtn">📖 Ćwiczenia</button>
                 <button class="btn btn-secondary btn-large" id="viewStatsBtn">📈 Statystyki</button>
             </div>
@@ -361,6 +362,98 @@
         </div>
     </div>
 
+    <!-- Modal: Body Measurements -->
+    <div class="modal" id="measurementsModal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>⚖️ Pomiary Ciała</h2>
+                <button type="button" class="close-btn" onclick="closeModal('measurementsModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <!-- Add new measurement form -->
+                <div class="measurement-form-section">
+                    <h3>➕ Nowy pomiar</h3>
+                    <form id="addMeasurementForm" class="measurement-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Waga (kg) *</label>
+                                <input type="number" id="measurementWeight" class="form-control" step="0.1" min="20" max="500" required placeholder="np. 75.5">
+                            </div>
+                            <div class="form-group">
+                                <label>Wzrost (cm)</label>
+                                <input type="number" id="measurementHeight" class="form-control" min="50" max="300" placeholder="np. 175">
+                            </div>
+                            <div class="form-group">
+                                <label>Data</label>
+                                <input type="date" id="measurementDate" class="form-control">
+                            </div>
+                            <button type="submit" class="btn btn-primary">💾 Zapisz</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- BMI Display -->
+                <div class="bmi-section">
+                    <div class="bmi-card" id="bmiCard">
+                        <div class="bmi-value">
+                            <span id="bmiValue">--</span>
+                            <small>BMI</small>
+                        </div>
+                        <div class="bmi-category" id="bmiCategory">Brak danych</div>
+                        <div class="bmi-scale">
+                            <div class="bmi-bar">
+                                <div class="bmi-marker" id="bmiMarker"></div>
+                            </div>
+                            <div class="bmi-labels">
+                                <span>Niedowaga</span>
+                                <span>Norma</span>
+                                <span>Nadwaga</span>
+                                <span>Otyłość</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Weight Chart -->
+                <div class="chart-section">
+                    <h3>📊 Wykres wagi</h3>
+                    <div class="chart-container">
+                        <canvas id="weightChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Stats -->
+                <div class="measurement-stats">
+                    <div class="stat-item">
+                        <span class="stat-label">Aktualna waga</span>
+                        <span class="stat-value" id="statCurrentWeight">--</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Zmiana</span>
+                        <span class="stat-value" id="statWeightChange">--</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Min</span>
+                        <span class="stat-value" id="statMinWeight">--</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Max</span>
+                        <span class="stat-value" id="statMaxWeight">--</span>
+                    </div>
+                </div>
+
+                <!-- Measurements history -->
+                <div class="measurements-history">
+                    <h3>📋 Historia pomiarów</h3>
+                    <div id="measurementsList" class="measurements-list">
+                        <div class="loading">Ładowanie...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="/public/scripts/main.js"></script>
 </body>
 </html>
