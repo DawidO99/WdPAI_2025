@@ -114,7 +114,7 @@ class ExerciseController extends BaseController {
     }
 
     /**
-     * POST /api/exercises - Create new exercise (admin only)
+     * POST /api/exercises - Create new exercise (logged in users)
      */
     public function create(): void {
         if ($this->getMethod() !== 'POST') {
@@ -125,15 +125,16 @@ class ExerciseController extends BaseController {
             $this->error("Unauthorized", 401);
         }
 
-        if (!$this->authService->isAdmin()) {
-            $this->error("Forbidden - admin access required", 403);
-        }
-
         $data = $this->getJsonBody();
 
         // Validate required fields
-        if (!isset($data['nazwa']) || !isset($data['kategoria']) || !isset($data['typ'])) {
-            $this->error("Missing required fields: nazwa, kategoria, typ", 400);
+        if (!isset($data['nazwa']) || !isset($data['kategoria'])) {
+            $this->error("Missing required fields: nazwa, kategoria", 400);
+        }
+        
+        // Set default type if not provided
+        if (!isset($data['typ'])) {
+            $data['typ'] = 'compound'; // default type
         }
 
         try {

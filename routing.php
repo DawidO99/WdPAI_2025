@@ -9,6 +9,7 @@ use App\Controller\TrainingController;
 use App\Controller\WorkoutController;
 use App\Controller\StatsController;
 use App\Controller\BodyMeasurementController;
+use App\Controller\ExportController;
 
 class routing {
     public static function run(string $path) {
@@ -36,6 +37,19 @@ class routing {
 
         if (self::route($method, $path, 'GET', '/api/auth/me$', function() {
             (new AuthController())->me();
+        })) return;
+
+        // Export routes
+        if (self::route($method, $path, 'GET', '/api/export/csv$', function() {
+            (new ExportController())->exportCSV();
+        })) return;
+
+        if (self::route($method, $path, 'GET', '/api/export/pdf$', function() {
+            (new ExportController())->exportPDF();
+        })) return;
+
+        if (self::route($method, $path, 'GET', '/api/export/types$', function() {
+            (new ExportController())->getExportTypes();
         })) return;
 
         // Exercise routes - SPECIFIC before GENERIC

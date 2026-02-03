@@ -85,6 +85,13 @@ function showModal(modalId) {
     }
 }
 
+function openModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.classList.add('active');
+    }
+}
+
 function closeModal(modalId) {
     const modal = document.getElementById(modalId);
     if (modal) {
@@ -1020,6 +1027,14 @@ let allExercises = [];
 
 async function openExercisesModal() {
     showModal('exercisesModal');
+    
+    // Attach event listener for custom exercise button (in case it wasn't attached before)
+    const addCustomBtn = document.getElementById('addCustomExerciseBtn');
+    if (addCustomBtn && !addCustomBtn.hasAttribute('data-listener')) {
+        addCustomBtn.setAttribute('data-listener', 'true');
+        addCustomBtn.addEventListener('click', addCustomExercise);
+    }
+    
     await loadAllExercises();
 }
 
@@ -1085,6 +1100,44 @@ function filterByCategory(category) {
     }
 }
 
+// Add custom exercise
+async function addCustomExercise() {
+    const nameInput = document.getElementById('newExerciseName');
+    const categorySelect = document.getElementById('newExerciseCategory');
+    
+    const nazwa = nameInput?.value?.trim();
+    const kategoria = categorySelect?.value;
+    
+    if (!nazwa) {
+        alert('Podaj nazwę ćwiczenia');
+        return;
+    }
+    if (!kategoria) {
+        alert('Wybierz kategorię');
+        return;
+    }
+    
+    try {
+        await apiCall('/api/exercises', {
+            method: 'POST',
+            body: JSON.stringify({ nazwa, kategoria, typ: 'compound' })
+        });
+        
+        alert('Ćwiczenie dodane! 🎉');
+        nameInput.value = '';
+        categorySelect.value = '';
+        
+        // Reload exercises list
+        await loadAllExercises();
+        
+        // Also reload the workout exercise select
+        await loadExercisesForWorkoutModal();
+    } catch (error) {
+        console.error('Error adding exercise:', error);
+        alert('Błąd: ' + (error.message || 'Błąd dodawania ćwiczenia'));
+    }
+}
+
 // Already handled by event listeners in init
 
 // ===== LOGOUT =====
@@ -1137,6 +1190,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const addMeasurementBtn = document.getElementById('addMeasurementBtn');
         const viewExBtn = document.getElementById('viewExercisesBtn');
         const viewStatsBtn = document.getElementById('viewStatsBtn');
+        const exportDataBtn = document.getElementById('exportDataBtn');
         const logoutBtn = document.getElementById('logoutBtn');
         const createTrainingBtn = document.getElementById('createTrainingBtn');
         const useTrainingBtn = document.getElementById('useTrainingBtn');
@@ -1157,6 +1211,10 @@ document.addEventListener('DOMContentLoaded', () => {
         viewStatsBtn?.addEventListener('click', () => {
             console.log('✅ View stats clicked');
             openStatsModal();
+        });
+        exportDataBtn?.addEventListener('click', () => {
+            console.log('✅ Export clicked');
+            openModal('exportModal');
         });
         logoutBtn?.addEventListener('click', () => {
             console.log('✅ Logout clicked');
@@ -1234,6 +1292,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             });
         });
+        
+        // Add custom exercise button
+        const addCustomBtn = document.getElementById('addCustomExerciseBtn');
+        addCustomBtn?.addEventListener('click', addCustomExercise);
         
         console.log('✅ All event listeners attached');
     }
@@ -1521,10 +1583,24 @@ function updateBMIDisplay(bmi, category) {
     bmiCategory.className = 'bmi-category ' + category.category;
     bmiMarker.style.display = 'block';
     
-    // Position marker on scale (BMI 15-40 range)
-    const minBMI = 15;
-    const maxBMI = 40;
-    const percentage = Math.min(100, Math.max(0, ((bmi - minBMI) / (maxBMI - minBMI)) * 100));
+    // Position marker on scale - aligned with CSS gradient (4 equal zones of 25% each)
+    // CSS gradient: niedowaga 0-25%, norma 25-50%, nadwaga 50-75%, otyłość 75-100%
+    // BMI ranges: <18.5 (niedowaga), 18.5-25 (norma), 25-30 (nadwaga), >30 (otyłość)
+    let percentage;
+    if (bmi < 18.5) {
+        // Niedowaga: 0-25% (BMI ~12-18.5)
+        percentage = (bmi / 18.5) * 25;
+    } else if (bmi < 25) {
+        // Norma: 25-50% (BMI 18.5-25)
+        percentage = 25 + ((bmi - 18.5) / 6.5) * 25;
+    } else if (bmi < 30) {
+        // Nadwaga: 50-75% (BMI 25-30)
+        percentage = 50 + ((bmi - 25) / 5) * 25;
+    } else {
+        // Otyłość: 75-100% (BMI 30-40+)
+        percentage = 75 + Math.min(25, ((bmi - 30) / 10) * 25);
+    }
+    percentage = Math.min(100, Math.max(0, percentage));
     bmiMarker.style.left = percentage + '%';
 }
 
@@ -1551,9 +1627,14 @@ function updateWeightChart(data) {
             weightChart.destroy();
             weightChart = null;
         }
-        chartContainer.innerHTML = '<canvas id="weightChart"></canvas><p class="text-secondary" style="text-align:center;padding:2rem;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);">Brak danych - dodaj pierwszy pomiar</p>';
-        chartContainer.style.position = 'relative';
+        chartContainer.innerHTML = '<canvas id="weightChart" style="display:none;"></canvas><p class="no-data-message" style="text-align:center;padding:2rem;color:var(--text-secondary);">Brak danych - dodaj pierwszy pomiar</p>';
         return;
+    }
+    
+    // Remove any 'no data' message if it exists
+    const noDataMsg = chartContainer.querySelector('.no-data-message');
+    if (noDataMsg) {
+        noDataMsg.remove();
     }
     
     // Destroy existing chart
@@ -1561,10 +1642,13 @@ function updateWeightChart(data) {
         weightChart.destroy();
     }
     
-    // Restore canvas if needed
-    if (!document.getElementById('weightChart')) {
+    // Restore canvas if needed or ensure it's visible
+    let existingCanvas = document.getElementById('weightChart');
+    if (!existingCanvas || existingCanvas.style.display === 'none') {
         chartContainer.innerHTML = '<canvas id="weightChart"></canvas>';
         ctx = document.getElementById('weightChart');
+    } else {
+        ctx = existingCanvas;
     }
     
     const isDark = document.body.dataset.theme === 'dark';
@@ -1696,4 +1780,72 @@ async function deleteMeasurement(id) {
     } catch (error) {
         alert('Błąd: ' + error.message);
     }
+}
+
+// ============================================
+// EXPORT FUNCTIONS
+// ============================================
+
+/**
+ * Export data to CSV or PDF
+ */
+function exportData(format, type = 'all') {
+    console.log(`📤 Exporting ${type} as ${format}`);
+    
+    if (format === 'pdf') {
+        // Open PDF in new tab
+        window.open('/api/export/pdf', '_blank');
+    } else {
+        // Download CSV
+        const url = `/api/export/csv?type=${type}`;
+        
+        // Create temporary link to trigger download
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `devlift_${type}_${new Date().toISOString().split('T')[0]}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+    
+    // Close modal
+    closeModal('exportModal');
+    
+    // Show success message
+    showToast('Eksport rozpoczęty! 📤');
+}
+
+/**
+ * Show toast notification
+ */
+function showToast(message, duration = 3000) {
+    // Remove existing toast
+    const existingToast = document.querySelector('.toast');
+    if (existingToast) {
+        existingToast.remove();
+    }
+    
+    // Create toast element
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.textContent = message;
+    toast.style.cssText = `
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: var(--accent, #4CAF50);
+        color: white;
+        padding: 12px 24px;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        z-index: 10000;
+        animation: slideIn 0.3s ease;
+    `;
+    
+    document.body.appendChild(toast);
+    
+    setTimeout(() => {
+        toast.style.animation = 'slideOut 0.3s ease forwards';
+        setTimeout(() => toast.remove(), 300);
+    }, duration);
 }

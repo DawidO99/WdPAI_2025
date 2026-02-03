@@ -62,6 +62,7 @@
                 <button class="btn btn-secondary btn-large" id="addMeasurementBtn">⚖️ Dodaj Pomiar</button>
                 <button class="btn btn-secondary btn-large" id="viewExercisesBtn">📖 Ćwiczenia</button>
                 <button class="btn btn-secondary btn-large" id="viewStatsBtn">📈 Statystyki</button>
+                <button class="btn btn-secondary btn-large" id="exportDataBtn">📤 Eksport</button>
             </div>
         </section>
 
@@ -276,6 +277,26 @@
                 <button type="button" class="close-btn" onclick="closeModal('exercisesModal')">&times;</button>
             </div>
             <div class="modal-body">
+                <!-- Formularz dodawania własnego ćwiczenia -->
+                <div class="add-exercise-form" style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                    <h4 style="margin-bottom: 0.5rem;">➕ Dodaj własne ćwiczenie</h4>
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                        <input type="text" id="newExerciseName" class="form-control" placeholder="Nazwa ćwiczenia" style="flex: 2; min-width: 150px;">
+                        <select id="newExerciseCategory" class="form-control" style="flex: 1; min-width: 100px;">
+                            <option value="">Kategoria...</option>
+                            <option value="chest">Klatka</option>
+                            <option value="back">Plecy</option>
+                            <option value="legs">Nogi</option>
+                            <option value="shoulders">Barki</option>
+                            <option value="biceps">Biceps</option>
+                            <option value="triceps">Triceps</option>
+                            <option value="core">Core</option>
+                            <option value="cardio">Cardio</option>
+                        </select>
+                        <button type="button" class="btn btn-primary" id="addCustomExerciseBtn">Dodaj</button>
+                    </div>
+                </div>
+                
                 <input type="text" id="exerciseSearchInput" class="form-control" placeholder="🔍 Szukaj...">
                 
                 <div class="filter-buttons">
@@ -447,6 +468,63 @@
                     <h3>📋 Historia pomiarów</h3>
                     <div id="measurementsList" class="measurements-list">
                         <div class="loading">Ładowanie...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Modal -->
+    <div id="exportModal" class="modal">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h2>📤 Eksport Danych</h2>
+                <span class="close" onclick="closeModal('exportModal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <p style="margin-bottom: 20px; color: var(--text-secondary);">
+                    Wybierz format i typ danych do eksportu:
+                </p>
+                
+                <div class="export-options">
+                    <div class="export-card" onclick="exportData('csv', 'all')">
+                        <div class="export-icon">📊</div>
+                        <div class="export-info">
+                            <strong>Wszystkie dane (CSV)</strong>
+                            <small>Treningi, sesje i pomiary</small>
+                        </div>
+                    </div>
+                    
+                    <div class="export-card" onclick="exportData('csv', 'workouts')">
+                        <div class="export-icon">🏃</div>
+                        <div class="export-info">
+                            <strong>Historia treningów (CSV)</strong>
+                            <small>Sesje treningowe</small>
+                        </div>
+                    </div>
+                    
+                    <div class="export-card" onclick="exportData('csv', 'trainings')">
+                        <div class="export-icon">📋</div>
+                        <div class="export-info">
+                            <strong>Plany treningowe (CSV)</strong>
+                            <small>Twoje treningi</small>
+                        </div>
+                    </div>
+                    
+                    <div class="export-card" onclick="exportData('csv', 'measurements')">
+                        <div class="export-icon">⚖️</div>
+                        <div class="export-info">
+                            <strong>Pomiary ciała (CSV)</strong>
+                            <small>Waga, wzrost, BMI</small>
+                        </div>
+                    </div>
+                    
+                    <div class="export-card" onclick="exportData('pdf')">
+                        <div class="export-icon">📄</div>
+                        <div class="export-info">
+                            <strong>Raport PDF</strong>
+                            <small>Pełny raport do druku</small>
+                        </div>
                     </div>
                 </div>
             </div>

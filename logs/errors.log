@@ -1,1 +1,23 @@
 
+[2026-02-03 12:52:16] [EXCEPTION] [2026-02-03 12:52:16] Error: Call to undefined method App\Repository\TrainingRepository::getUserTrainings() in /app/src/Service/ExportService.php:73
+#0 /app/src/Service/ExportService.php(137): App\Service\ExportService->exportTrainingsToCSV(15)
+#1 /app/src/Controller/ExportController.php(43): App\Service\ExportService->exportAllToCSV(15)
+#2 /app/routing.php(44): App\Controller\ExportController->exportCSV()
+#3 /app/routing.php(272): routing::{closure}(Array)
+#4 /app/routing.php(43): routing::route('GET', '/api/export/csv', 'GET', '/api/export/csv...', Object(Closure))
+#5 /app/index.php(16): routing::run('/api/export/csv')
+#6 {main}
+[2026-02-03 12:52:38] [EXCEPTION] [2026-02-03 12:52:38] Error: Call to undefined method App\Repository\TrainingRepository::getUserTrainings() in /app/src/Service/ExportService.php:73
+#0 /app/src/Controller/ExportController.php(41): App\Service\ExportService->exportTrainingsToCSV(15)
+#1 /app/routing.php(44): App\Controller\ExportController->exportCSV()
+#2 /app/routing.php(272): routing::{closure}(Array)
+#3 /app/routing.php(43): routing::route('GET', '/api/export/csv', 'GET', '/api/export/csv...', Object(Closure))
+#4 /app/index.php(16): routing::run('/api/export/csv')
+#5 {main}
+[2026-02-03 12:52:50] [EXCEPTION] [2026-02-03 12:52:50] Error: Call to undefined method App\Repository\TrainingRepository::getUserTrainings() in /app/src/Service/ExportService.php:154
+#0 /app/src/Controller/ExportController.php(76): App\Service\ExportService->generatePDFContent(15)
+#1 /app/routing.php(48): App\Controller\ExportController->exportPDF()
+#2 /app/routing.php(272): routing::{closure}(Array)
+#3 /app/routing.php(47): routing::route('GET', '/api/export/pdf', 'GET', '/api/export/pdf...', Object(Closure))
+#4 /app/index.php(16): routing::run('/api/export/pdf')
+#5 {main}

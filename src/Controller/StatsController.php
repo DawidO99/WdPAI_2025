@@ -65,7 +65,7 @@ class StatsController extends BaseController {
 
         try {
             $query = "SELECT * FROM v_exercise_progress 
-                      WHERE id = :user_id AND exercise_id = :exercise_id";
+                      WHERE user_id = :user_id AND exercise_id = :exercise_id";
 
             $db = \App\Config\Database::getInstance();
             $stmt = $db->prepare($query);
@@ -101,7 +101,7 @@ class StatsController extends BaseController {
         }
 
         try {
-            $query = "SELECT * FROM v_exercise_progress WHERE id = :user_id 
+            $query = "SELECT * FROM v_exercise_progress WHERE user_id = :user_id 
                       ORDER BY ile_razy_wykonano DESC";
 
             $db = \App\Config\Database::getInstance();
