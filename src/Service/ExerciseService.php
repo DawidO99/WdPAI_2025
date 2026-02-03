@@ -127,4 +127,54 @@ class ExerciseService extends BaseService {
             }
         }
     }
+
+    // ========================================
+    // FAVORITES - Ulubione ćwiczenia
+    // ========================================
+
+    /**
+     * Get user's favorite exercises
+     */
+    public function getUserFavorites(int $userId): array {
+        return $this->repository->getUserFavorites($userId);
+    }
+
+    /**
+     * Add exercise to favorites
+     */
+    public function addToFavorites(int $userId, int $exerciseId): bool {
+        // Check if exercise exists
+        if (!$this->repository->exists($exerciseId)) {
+            throw new \Exception("Exercise not found");
+        }
+        return $this->repository->addToFavorites($userId, $exerciseId);
+    }
+
+    /**
+     * Remove exercise from favorites
+     */
+    public function removeFromFavorites(int $userId, int $exerciseId): bool {
+        return $this->repository->removeFromFavorites($userId, $exerciseId);
+    }
+
+    /**
+     * Check if exercise is in user's favorites
+     */
+    public function isFavorite(int $userId, int $exerciseId): bool {
+        return $this->repository->isFavorite($userId, $exerciseId);
+    }
+
+    /**
+     * Get exercises with favorite status for user
+     */
+    public function getAllWithFavoriteStatus(int $userId, int $limit = 50, int $offset = 0): array {
+        return $this->repository->getAllWithFavoriteStatus($userId, $limit, $offset);
+    }
+
+    /**
+     * Get user's favorite count
+     */
+    public function getUserFavoriteCount(int $userId): int {
+        return $this->repository->getUserFavoriteCount($userId);
+    }
 }

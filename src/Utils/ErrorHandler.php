@@ -112,11 +112,48 @@ class ErrorHandler {
             }
         }
 
-        // Set headers and output
+        // Check if request expects JSON or HTML
+        $acceptHeader = $_SERVER['HTTP_ACCEPT'] ?? '';
+        $isApiRequest = strpos($_SERVER['REQUEST_URI'] ?? '', '/api/') !== false;
+        $expectsJson = $isApiRequest || strpos($acceptHeader, 'application/json') !== false;
+
         http_response_code($statusCode);
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode($responseData, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+
+        if ($expectsJson) {
+            // JSON response for API
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode($responseData, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+        } else {
+            // HTML error page for browser
+            self::renderErrorPage($statusCode);
+        }
         exit;
+    }
+
+    /**
+     * Render HTML error page
+     */
+    public static function renderErrorPage(int $statusCode): void {
+        $errorPages = [
+            400 => 'public/views/error/400.html',
+            401 => 'public/views/error/401.html',
+            403 => 'public/views/error/403.html',
+            404 => 'public/views/error/404.html',
+            500 => 'public/views/error/500.html',
+        ];
+
+        $basePath = dirname(__DIR__, 2) . '/';
+        $pagePath = $errorPages[$statusCode] ?? $errorPages[500];
+        $fullPath = $basePath . $pagePath;
+
+        if (file_exists($fullPath)) {
+            header('Content-Type: text/html; charset=utf-8');
+            readfile($fullPath);
+        } else {
+            // Fallback
+            header('Content-Type: text/html; charset=utf-8');
+            echo "<h1>Error $statusCode</h1><p>An error occurred.</p>";
+        }
     }
 
     /**

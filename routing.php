@@ -39,6 +39,24 @@ class routing {
         })) return;
 
         // Exercise routes - SPECIFIC before GENERIC
+        
+        // FAVORITES routes (before other exercise routes!)
+        if (self::route($method, $path, 'GET', '/api/exercises/favorites$', function() {
+            (new ExerciseController())->getFavorites();
+        })) return;
+
+        if (self::route($method, $path, 'POST', '/api/exercises/(\d+)/favorite$', function($id) {
+            (new ExerciseController())->addFavorite((int)$id);
+        })) return;
+
+        if (self::route($method, $path, 'DELETE', '/api/exercises/(\d+)/favorite$', function($id) {
+            (new ExerciseController())->removeFavorite((int)$id);
+        })) return;
+
+        if (self::route($method, $path, 'GET', '/api/exercises/(\d+)/favorite$', function($id) {
+            (new ExerciseController())->checkFavorite((int)$id);
+        })) return;
+
         if (self::route($method, $path, 'GET', '/api/exercises/search$', function() {
             (new ExerciseController())->search();
         })) return;

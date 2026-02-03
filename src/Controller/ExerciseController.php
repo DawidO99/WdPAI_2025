@@ -196,4 +196,112 @@ class ExerciseController extends BaseController {
             $this->error($e->getMessage(), 400);
         }
     }
+
+    // ========================================
+    // FAVORITES - Ulubione ćwiczenia (N:N)
+    // ========================================
+
+    /**
+     * GET /api/exercises/favorites - Get user's favorite exercises
+     */
+    public function getFavorites(): void {
+        if ($this->getMethod() !== 'GET') {
+            $this->error("Method not allowed", 405);
+        }
+
+        if (!$this->authService->isLoggedIn()) {
+            $this->error("Unauthorized", 401);
+        }
+
+        try {
+            $userId = $this->authService->getCurrentUserId();
+            $favorites = $this->exerciseService->getUserFavorites($userId);
+            $this->success([
+                'favorites' => $favorites, 
+                'count' => count($favorites)
+            ], 200);
+        } catch (\Exception $e) {
+            $this->error($e->getMessage(), 400);
+        }
+    }
+
+    /**
+     * POST /api/exercises/:id/favorite - Add exercise to favorites
+     */
+    public function addFavorite(int $exerciseId): void {
+        if ($this->getMethod() !== 'POST') {
+            $this->error("Method not allowed", 405);
+        }
+
+        if (!$this->authService->isLoggedIn()) {
+            $this->error("Unauthorized", 401);
+        }
+
+        try {
+            $userId = $this->authService->getCurrentUserId();
+            
+            // Check if exercise exists
+            $exercise = $this->exerciseService->getById($exerciseId);
+            if (!$exercise) {
+                $this->error("Exercise not found", 404);
+            }
+
+            $result = $this->exerciseService->addToFavorites($userId, $exerciseId);
+            
+            if ($result) {
+                $this->success(['message' => 'Added to favorites'], 201);
+            } else {
+                $this->success(['message' => 'Already in favorites'], 200);
+            }
+        } catch (\Exception $e) {
+            $this->error($e->getMessage(), 400);
+        }
+    }
+
+    /**
+     * DELETE /api/exercises/:id/favorite - Remove exercise from favorites
+     */
+    public function removeFavorite(int $exerciseId): void {
+        if ($this->getMethod() !== 'DELETE') {
+            $this->error("Method not allowed", 405);
+        }
+
+        if (!$this->authService->isLoggedIn()) {
+            $this->error("Unauthorized", 401);
+        }
+
+        try {
+            $userId = $this->authService->getCurrentUserId();
+            $result = $this->exerciseService->removeFromFavorites($userId, $exerciseId);
+            
+            if ($result) {
+                $this->success(['message' => 'Removed from favorites'], 200);
+            } else {
+                $this->error("Not in favorites", 404);
+            }
+        } catch (\Exception $e) {
+            $this->error($e->getMessage(), 400);
+        }
+    }
+
+    /**
+     * GET /api/exercises/:id/favorite - Check if exercise is favorite
+     */
+    public function checkFavorite(int $exerciseId): void {
+        if ($this->getMethod() !== 'GET') {
+            $this->error("Method not allowed", 405);
+        }
+
+        if (!$this->authService->isLoggedIn()) {
+            $this->error("Unauthorized", 401);
+        }
+
+        try {
+            $userId = $this->authService->getCurrentUserId();
+            $isFavorite = $this->exerciseService->isFavorite($userId, $exerciseId);
+            $this->success(['is_favorite' => $isFavorite], 200);
+        } catch (\Exception $e) {
+            $this->error($e->getMessage(), 400);
+        }
+    }
 }
