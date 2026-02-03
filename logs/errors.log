@@ -69,3 +69,22 @@
 [2026-02-03 20:02:28] [ERROR] [2026-02-03 20:02:28] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21
 [2026-02-03 20:03:16] [ERROR] [2026-02-03 20:03:16] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21
 [2026-02-03 20:03:18] [ERROR] [2026-02-03 20:03:18] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21
+[2026-02-03 20:06:45] [ERROR] [2026-02-03 20:06:45] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21
+[2026-02-03 20:17:54] [EXCEPTION] [2026-02-03 20:17:54] Error: Call to undefined method App\Config\Database::query() in /app/src/Controller/AdminController.php:45
+#0 /app/routing.php(28): App\Controller\AdminController->getUsers()
+#1 /app/routing.php(300): routing::{closure}(Array)
+#2 /app/routing.php(27): routing::route('GET', '/api/admin/user...', 'GET', '/api/admin/user...', Object(Closure))
+#3 /app/index.php(16): routing::run('/api/admin/user...')
+#4 {main}
+[2026-02-03 20:18:00] [EXCEPTION] [2026-02-03 20:18:00] Error: Call to undefined method App\Config\Database::query() in /app/src/Controller/AdminController.php:213
+#0 /app/routing.php(44): App\Controller\AdminController->getSystemStats()
+#1 /app/routing.php(300): routing::{closure}(Array)
+#2 /app/routing.php(43): routing::route('GET', '/api/admin/stat...', 'GET', '/api/admin/stat...', Object(Closure))
+#3 /app/index.php(16): routing::run('/api/admin/stat...')
+#4 {main}
+[2026-02-03 20:18:48] [EXCEPTION] [2026-02-03 20:18:48] Error: Call to undefined method App\Config\Database::query() in /app/src/Controller/AdminController.php:45
+#0 /app/routing.php(28): App\Controller\AdminController->getUsers()
+#1 /app/routing.php(300): routing::{closure}(Array)
+#2 /app/routing.php(27): routing::route('GET', '/api/admin/user...', 'GET', '/api/admin/user...', Object(Closure))
+#3 /app/index.php(16): routing::run('/api/admin/user...')
+#4 {main}

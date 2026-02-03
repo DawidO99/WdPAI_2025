@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS users (
 -- ====================================
 CREATE TABLE IF NOT EXISTS exercises (
     id SERIAL PRIMARY KEY,
+    user_id INT REFERENCES users(id) ON DELETE CASCADE,
     nazwa VARCHAR(100) NOT NULL,
     opis TEXT,
     kategoria VARCHAR(50) NOT NULL,

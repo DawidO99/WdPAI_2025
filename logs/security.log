@@ -29,3 +29,6 @@
 [2026-02-03 14:41:32] [info] [login_success] User: admin (IP: 172.18.0.1, User: admin)
 [2026-02-03 19:31:13] [info] [login_success] User: test2 (IP: 172.18.0.1, User: test2)
 [2026-02-03 20:02:15] [info] [login_success] User: admin (IP: 172.18.0.1, User: admin)
+[2026-02-03 20:18:29] [warning] [login_failed] User: admin (IP: 172.18.0.1, User: guest)
+[2026-02-03 20:18:37] [warning] [login_failed] User: admin (IP: 172.18.0.1, User: guest)
+[2026-02-03 20:18:46] [info] [login_success] User: admin (IP: 172.18.0.1, User: admin)

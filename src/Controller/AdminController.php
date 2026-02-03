@@ -16,9 +16,9 @@ class AdminController extends BaseController {
     }
 
     /**
-     * Check if current user is admin
+     * Check if current user is admin and return result
      */
-    private function requireAdmin(): bool {
+    private function checkAdminAccess(): bool {
         if (!$this->authService->isLoggedIn()) {
             $this->error('Unauthorized', 401);
             return false;
@@ -36,10 +36,10 @@ class AdminController extends BaseController {
      * GET /api/admin/users - Get all users
      */
     public function getUsers(): void {
-        if (!$this->requireAdmin()) return;
+        if (!$this->checkAdminAccess()) return;
 
         try {
-            $db = Database::getInstance();
+            $db = Database::getInstance()->getConnection();
             $query = "SELECT id, username, email, imie, nazwisko, rola, created_at 
                       FROM users ORDER BY id ASC";
             $stmt = $db->query($query);
@@ -55,7 +55,7 @@ class AdminController extends BaseController {
      * GET /api/admin/users/:id - Get user by ID
      */
     public function getUser(int $id): void {
-        if (!$this->requireAdmin()) return;
+        if (!$this->checkAdminAccess()) return;
 
         try {
             $user = $this->userRepository->getById($id);
@@ -78,7 +78,7 @@ class AdminController extends BaseController {
      * PUT /api/admin/users/:id - Update user
      */
     public function updateUser(int $id): void {
-        if (!$this->requireAdmin()) return;
+        if (!$this->checkAdminAccess()) return;
 
         $data = $this->getJsonBody();
 
@@ -131,7 +131,7 @@ class AdminController extends BaseController {
      * DELETE /api/admin/users/:id - Delete user
      */
     public function deleteUser(int $id): void {
-        if (!$this->requireAdmin()) return;
+        if (!$this->checkAdminAccess()) return;
 
         try {
             $user = $this->userRepository->getById($id);
@@ -181,7 +181,7 @@ class AdminController extends BaseController {
                 $stmt->execute([':id' => $id]);
                 
                 // Delete favorite exercises
-                $stmt = $db->prepare("DELETE FROM favorite_exercises WHERE user_id = :id");
+                $stmt = $db->prepare("DELETE FROM user_exercises_favorites WHERE user_id = :id");
                 $stmt->execute([':id' => $id]);
                 
                 // Delete user
@@ -204,10 +204,10 @@ class AdminController extends BaseController {
      * GET /api/admin/stats - Get system statistics
      */
     public function getSystemStats(): void {
-        if (!$this->requireAdmin()) return;
+        if (!$this->checkAdminAccess()) return;
 
         try {
-            $db = Database::getInstance();
+            $db = Database::getInstance()->getConnection();
             
             // Total users
             $stmt = $db->query("SELECT COUNT(*) as count FROM users");

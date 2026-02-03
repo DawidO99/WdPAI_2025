@@ -136,7 +136,7 @@ class ExportService {
      */
     public function generatePDFContent(int $userId): string {
         $workouts = $this->workoutRepo->getUserWorkouts($userId, 100, 0);
-        $trainings = $this->trainingRepo->getUserTrainings($userId);
+        $trainings = $this->trainingRepo->getByUserId($userId);
         $measurements = $this->measurementRepo->getUserMeasurements($userId, 100, 0);
         
         $html = '<!DOCTYPE html>
