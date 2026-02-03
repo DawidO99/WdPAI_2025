@@ -21,3 +21,7 @@
 #3 /app/routing.php(47): routing::route('GET', '/api/export/pdf', 'GET', '/api/export/pdf...', Object(Closure))
 #4 /app/index.php(16): routing::run('/api/export/pdf')
 #5 {main}
+[2026-02-03 13:17:09] [ERROR] [2026-02-03 13:17:09] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21
+[2026-02-03 13:17:14] [ERROR] [2026-02-03 13:17:14] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21
+[2026-02-03 13:17:15] [ERROR] [2026-02-03 13:17:15] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21
+[2026-02-03 13:17:22] [ERROR] [2026-02-03 13:17:22] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21

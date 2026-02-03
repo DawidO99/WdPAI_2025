@@ -113,6 +113,12 @@ async function loadUserInfo() {
         const userInfo = document.getElementById('userInfo');
         if (userInfo && data.data) {
             userInfo.innerHTML = `<span>Witaj, <strong>${data.data.username}</strong>!</span>`;
+            
+            // Show admin button if user is admin
+            if (data.data.rola === 'admin') {
+                const adminBtn = document.getElementById('adminPanelBtn');
+                if (adminBtn) adminBtn.style.display = 'inline-block';
+            }
         }
     } catch (error) {
         console.error('Error loading user info:', error);

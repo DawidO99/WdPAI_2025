@@ -10,6 +10,7 @@ use App\Controller\WorkoutController;
 use App\Controller\StatsController;
 use App\Controller\BodyMeasurementController;
 use App\Controller\ExportController;
+use App\Controller\AdminController;
 
 class routing {
     public static function run(string $path) {
@@ -22,6 +23,27 @@ class routing {
         
         // Route matching with pattern support - IMPORTANT: specific routes BEFORE generic patterns!
         
+        // Admin routes
+        if (self::route($method, $path, 'GET', '/api/admin/users$', function() {
+            (new AdminController())->getUsers();
+        })) return;
+
+        if (self::route($method, $path, 'GET', '/api/admin/users/(\d+)$', function($id) {
+            (new AdminController())->getUser((int)$id);
+        })) return;
+
+        if (self::route($method, $path, 'PUT', '/api/admin/users/(\d+)$', function($id) {
+            (new AdminController())->updateUser((int)$id);
+        })) return;
+
+        if (self::route($method, $path, 'DELETE', '/api/admin/users/(\d+)$', function($id) {
+            (new AdminController())->deleteUser((int)$id);
+        })) return;
+
+        if (self::route($method, $path, 'GET', '/api/admin/stats$', function() {
+            (new AdminController())->getSystemStats();
+        })) return;
+
         // Auth routes (must be before parameter patterns)
         if (self::route($method, $path, 'POST', '/api/auth/register$', function() {
             (new AuthController())->register();
@@ -248,6 +270,12 @@ class routing {
 
         if (self::route($method, $path, 'GET', '/dashboard$', function() {
             (new AuthController())->dashboard();
+        })) return;
+
+        if (self::route($method, $path, 'GET', '/admin$', function() {
+            // Serve admin panel (access control in JS)
+            include 'public/views/admin.html';
+            exit;
         })) return;
 
         // 404

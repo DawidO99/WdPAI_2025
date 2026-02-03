@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevLift Admin Panel</title>
+    <link rel="stylesheet" href="/public/styles/main.css">
+    <link rel="stylesheet" href="/public/styles/admin.css">
+</head>
+<body data-theme="dark">
+    <header class="header">
+        <div class="logo">
+            <h1>🔧 DevLift Admin</h1>
+        </div>
+        <nav class="nav">
+            <a href="/dashboard" class="btn btn-secondary">← Dashboard</a>
+            <button class="btn btn-outline" id="logoutBtn">Wyloguj</button>
+        </nav>
+    </header>
+
+    <main class="admin-container">
+        <!-- Tabs -->
+        <div class="admin-tabs">
+            <button class="tab-btn active" data-tab="users">👥 Użytkownicy</button>
+            <button class="tab-btn" data-tab="exercises">💪 Ćwiczenia</button>
+            <button class="tab-btn" data-tab="stats">📊 Statystyki</button>
+        </div>
+
+        <!-- Users Tab -->
+        <div class="tab-content active" id="users-tab">
+            <div class="admin-header">
+                <h2>👥 Zarządzanie użytkownikami</h2>
+                <div class="search-box">
+                    <input type="text" id="userSearch" placeholder="🔍 Szukaj użytkownika..." class="form-control">
+                </div>
+            </div>
+            <div class="admin-table-container">
+                <table class="admin-table" id="usersTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Imię</th>
+                            <th>Nazwisko</th>
+                            <th>Rola</th>
+                            <th>Data rejestracji</th>
+                            <th>Akcje</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTableBody">
+                        <tr><td colspan="8" class="loading">Ładowanie...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Exercises Tab -->
+        <div class="tab-content" id="exercises-tab">
+            <div class="admin-header">
+                <h2>💪 Zarządzanie ćwiczeniami</h2>
+                <div class="header-actions">
+                    <input type="text" id="exerciseSearch" placeholder="🔍 Szukaj ćwiczenia..." class="form-control">
+                    <button class="btn btn-primary" id="addExerciseBtn">+ Dodaj ćwiczenie</button>
+                </div>
+            </div>
+            <div class="admin-table-container">
+                <table class="admin-table" id="exercisesTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nazwa</th>
+                            <th>Kategoria</th>
+                            <th>Typ</th>
+                            <th>Opis</th>
+                            <th>Akcje</th>
+                        </tr>
+                    </thead>
+                    <tbody id="exercisesTableBody">
+                        <tr><td colspan="6" class="loading">Ładowanie...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Stats Tab -->
+        <div class="tab-content" id="stats-tab">
+            <div class="admin-header">
+                <h2>📊 Statystyki systemowe</h2>
+            </div>
+            <div class="stats-grid" id="systemStats">
+                <div class="stat-card">
+                    <div class="stat-icon">👥</div>
+                    <div class="stat-info">
+                        <h3 id="totalUsers">-</h3>
+                        <p>Użytkowników</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">💪</div>
+                    <div class="stat-info">
+                        <h3 id="totalExercises">-</h3>
+                        <p>Ćwiczeń</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🏋️</div>
+                    <div class="stat-info">
+                        <h3 id="totalWorkouts">-</h3>
+                        <p>Treningów</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📋</div>
+                    <div class="stat-info">
+                        <h3 id="totalPlans">-</h3>
+                        <p>Planów</p>
+                    </div>
+                </div>
+            </div>
+            <div class="recent-activity">
+                <h3>📅 Ostatnia aktywność</h3>
+                <div id="recentActivity" class="activity-list">
+                    <p class="loading">Ładowanie...</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal: Edit User -->
+    <div class="modal" id="editUserModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>✏️ Edytuj użytkownika</h2>
+                <button type="button" class="close-btn" onclick="closeModal('editUserModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="editUserForm">
+                    <input type="hidden" id="editUserId">
+                    <div class="form-group">
+                        <label>Username</label>
+                        <input type="text" id="editUsername" class="form-control" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="editUserEmail" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label>Imię</label>
+                        <input type="text" id="editUserFirstName" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label>Nazwisko</label>
+                        <input type="text" id="editUserLastName" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label>Rola</label>
+                        <select id="editUserRole" class="form-control">
+                            <option value="user">User</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('editUserModal')">Anuluj</button>
+                        <button type="submit" class="btn btn-primary">Zapisz</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Edit Exercise -->
+    <div class="modal" id="editExerciseModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>✏️ Edytuj ćwiczenie</h2>
+                <button type="button" class="close-btn" onclick="closeModal('editExerciseModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="editExerciseForm">
+                    <input type="hidden" id="editExerciseId">
+                    <div class="form-group">
+                        <label>Nazwa</label>
+                        <input type="text" id="editExerciseName" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Kategoria</label>
+                        <select id="editExerciseCategory" class="form-control" required>
+                            <option value="chest">Klatka</option>
+                            <option value="back">Plecy</option>
+                            <option value="legs">Nogi</option>
+                            <option value="shoulders">Barki</option>
+                            <option value="biceps">Biceps</option>
+                            <option value="triceps">Triceps</option>
+                            <option value="core">Core</option>
+                            <option value="cardio">Cardio</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Typ</label>
+                        <select id="editExerciseType" class="form-control" required>
+                            <option value="compound">Compound</option>
+                            <option value="isolation">Isolation</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Opis</label>
+                        <textarea id="editExerciseDesc" class="form-control" rows="3"></textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('editExerciseModal')">Anuluj</button>
+                        <button type="submit" class="btn btn-primary">Zapisz</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Add Exercise -->
+    <div class="modal" id="addExerciseModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>➕ Dodaj ćwiczenie</h2>
+                <button type="button" class="close-btn" onclick="closeModal('addExerciseModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="addExerciseForm">
+                    <div class="form-group">
+                        <label>Nazwa</label>
+                        <input type="text" id="newExerciseName" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Kategoria</label>
+                        <select id="newExerciseCategory" class="form-control" required>
+                            <option value="">Wybierz...</option>
+                            <option value="chest">Klatka</option>
+                            <option value="back">Plecy</option>
+                            <option value="legs">Nogi</option>
+                            <option value="shoulders">Barki</option>
+                            <option value="biceps">Biceps</option>
+                            <option value="triceps">Triceps</option>
+                            <option value="core">Core</option>
+                            <option value="cardio">Cardio</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Typ</label>
+                        <select id="newExerciseType" class="form-control" required>
+                            <option value="compound">Compound</option>
+                            <option value="isolation">Isolation</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Opis</label>
+                        <textarea id="newExerciseDesc" class="form-control" rows="3"></textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('addExerciseModal')">Anuluj</button>
+                        <button type="submit" class="btn btn-primary">Dodaj</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="/public/scripts/admin.js"></script>
+</body>
+</html>
