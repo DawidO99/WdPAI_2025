@@ -202,8 +202,14 @@ class ExerciseController extends BaseController {
         }
 
         try {
-            $this->exerciseService->delete($id);
-            $this->success(['message' => 'Exercise deleted'], 200);
+            $result = $this->exerciseService->delete($id);
+            if ($result) {
+                $this->success(['message' => 'Exercise deleted'], 200);
+            } else {
+                $this->error("Failed to delete exercise", 400);
+            }
+        } catch (\PDOException $e) {
+            $this->error("Database error: " . $e->getMessage(), 400);
         } catch (\Exception $e) {
             $this->error($e->getMessage(), 400);
         }

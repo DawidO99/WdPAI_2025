@@ -32,3 +32,4 @@
 [2026-02-03 20:18:29] [warning] [login_failed] User: admin (IP: 172.18.0.1, User: guest)
 [2026-02-03 20:18:37] [warning] [login_failed] User: admin (IP: 172.18.0.1, User: guest)
 [2026-02-03 20:18:46] [info] [login_success] User: admin (IP: 172.18.0.1, User: admin)
+[2026-02-03 20:46:25] [info] [login_success] User: ezez (IP: 172.18.0.1, User: ezez)

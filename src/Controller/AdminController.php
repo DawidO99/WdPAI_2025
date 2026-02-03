@@ -156,45 +156,11 @@ class AdminController extends BaseController {
 
             $db = Database::getInstance();
             
-            // Delete user's data (cascade should handle this, but let's be explicit)
-            $db->beginTransaction();
+            // Delete user - CASCADE will handle related data
+            $stmt = $db->prepare("DELETE FROM users WHERE id = :id");
+            $stmt->execute([':id' => $id]);
             
-            try {
-                // Delete workout exercises
-                $stmt = $db->prepare("DELETE FROM workout_exercises WHERE session_id IN (SELECT id FROM workout_sessions WHERE user_id = :id)");
-                $stmt->execute([':id' => $id]);
-                
-                // Delete workout sessions
-                $stmt = $db->prepare("DELETE FROM workout_sessions WHERE user_id = :id");
-                $stmt->execute([':id' => $id]);
-                
-                // Delete training exercises
-                $stmt = $db->prepare("DELETE FROM training_exercises WHERE training_id IN (SELECT id FROM trainings WHERE user_id = :id)");
-                $stmt->execute([':id' => $id]);
-                
-                // Delete trainings
-                $stmt = $db->prepare("DELETE FROM trainings WHERE user_id = :id");
-                $stmt->execute([':id' => $id]);
-                
-                // Delete body measurements
-                $stmt = $db->prepare("DELETE FROM body_measurements WHERE user_id = :id");
-                $stmt->execute([':id' => $id]);
-                
-                // Delete favorite exercises
-                $stmt = $db->prepare("DELETE FROM user_exercises_favorites WHERE user_id = :id");
-                $stmt->execute([':id' => $id]);
-                
-                // Delete user
-                $stmt = $db->prepare("DELETE FROM users WHERE id = :id");
-                $stmt->execute([':id' => $id]);
-                
-                $db->commit();
-                
-                $this->success(['message' => 'User deleted']);
-            } catch (\Exception $e) {
-                $db->rollBack();
-                throw $e;
-            }
+            $this->success(['message' => 'User deleted']);
         } catch (\Exception $e) {
             $this->error($e->getMessage(), 500);
         }

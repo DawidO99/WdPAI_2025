@@ -2,6 +2,25 @@
  * DevLift Admin Panel JavaScript
  */
 
+// ===== TOAST NOTIFICATION =====
+function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    toast.textContent = message;
+    const colors = { success: '#4CAF50', error: '#f44336', warning: '#ff9800' };
+    toast.style.cssText = `
+        position: fixed; bottom: 20px; right: 20px; padding: 12px 24px;
+        background: ${colors[type] || colors.success}; color: white;
+        border-radius: 8px; z-index: 10000; box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        animation: slideIn 0.3s ease;
+    `;
+    document.body.appendChild(toast);
+    setTimeout(() => {
+        toast.style.animation = 'slideOut 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+    }, 2500);
+}
+
 // ===== API HELPER =====
 async function apiCall(endpoint, options = {}) {
     try {
@@ -142,11 +161,11 @@ async function saveUser(e) {
             body: JSON.stringify(data)
         });
         
-        alert('Użytkownik zaktualizowany!');
+        showToast('Użytkownik zaktualizowany!');
         closeModal('editUserModal');
         loadUsers();
     } catch (error) {
-        alert('Błąd: ' + error.message);
+        showToast('Błąd: ' + error.message, 'error');
     }
 }
 
@@ -158,7 +177,7 @@ function confirmDeleteUser(userId, username) {
         deleteConfirmUser = null;
     } else {
         deleteConfirmUser = userId;
-        alert(`Kliknij ponownie aby potwierdzić usunięcie użytkownika "${username}"`);
+        showToast(`Kliknij ponownie aby potwierdzić usunięcie "${username}"`, 'warning');
         setTimeout(() => { deleteConfirmUser = null; }, 3000);
     }
 }
@@ -166,10 +185,12 @@ function confirmDeleteUser(userId, username) {
 async function deleteUser(userId) {
     try {
         await apiCall(`/api/admin/users/${userId}`, { method: 'DELETE' });
-        alert('Użytkownik usunięty!');
-        loadUsers();
+        // Remove from local array and re-render
+        allUsers = allUsers.filter(u => u.id !== userId);
+        renderUsers(allUsers);
+        showToast('Użytkownik usunięty!');
     } catch (error) {
-        alert('Błąd: ' + error.message);
+        showToast('Błąd: ' + error.message, 'error');
     }
 }
 
@@ -252,11 +273,11 @@ async function saveExercise(e) {
             body: JSON.stringify(data)
         });
         
-        alert('Ćwiczenie zaktualizowane!');
+        showToast('Ćwiczenie zaktualizowane!');
         closeModal('editExerciseModal');
         loadExercises();
     } catch (error) {
-        alert('Błąd: ' + error.message);
+        showToast('Błąd: ' + error.message, 'error');
     }
 }
 
@@ -276,12 +297,12 @@ async function addNewExercise(e) {
             body: JSON.stringify(data)
         });
         
-        alert('Ćwiczenie dodane!');
+        showToast('Ćwiczenie dodane!');
         closeModal('addExerciseModal');
         document.getElementById('addExerciseForm').reset();
         loadExercises();
     } catch (error) {
-        alert('Błąd: ' + error.message);
+        showToast('Błąd: ' + error.message, 'error');
     }
 }
 
@@ -293,7 +314,7 @@ function confirmDeleteExercise(exerciseId, name) {
         deleteConfirmExercise = null;
     } else {
         deleteConfirmExercise = exerciseId;
-        alert(`Kliknij ponownie aby potwierdzić usunięcie ćwiczenia "${name}"`);
+        showToast(`Kliknij ponownie aby potwierdzić usunięcie "${name}"`, 'warning');
         setTimeout(() => { deleteConfirmExercise = null; }, 3000);
     }
 }
@@ -301,10 +322,12 @@ function confirmDeleteExercise(exerciseId, name) {
 async function deleteExercise(exerciseId) {
     try {
         await apiCall(`/api/exercises/${exerciseId}`, { method: 'DELETE' });
-        alert('Ćwiczenie usunięte!');
-        loadExercises();
+        // Remove from local array and re-render
+        allAdminExercises = allAdminExercises.filter(e => e.id !== exerciseId);
+        renderExercises(allAdminExercises);
+        showToast('Ćwiczenie usunięte!');
     } catch (error) {
-        alert('Błąd: ' + error.message);
+        showToast('Błąd: ' + error.message, 'error');
     }
 }
 

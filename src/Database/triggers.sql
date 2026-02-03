@@ -39,15 +39,27 @@ DECLARE
     v_user_id INT;
     v_exercise_name VARCHAR(100);
 BEGIN
-    -- Pobierz user_id z treningu
+    -- Pobierz user_id z treningu (może być NULL jeśli trening usunięty przez CASCADE)
     SELECT user_id INTO v_user_id 
     FROM trainings 
     WHERE id = COALESCE(NEW.training_id, OLD.training_id);
     
-    -- Pobierz nazwę ćwiczenia
+    -- Jeśli brak user_id (trening usunięty przez CASCADE), pomiń logowanie
+    IF v_user_id IS NULL THEN
+        IF TG_OP = 'DELETE' THEN
+            RETURN OLD;
+        ELSE
+            RETURN NEW;
+        END IF;
+    END IF;
+    
+    -- Pobierz nazwę ćwiczenia (może być NULL jeśli ćwiczenie zostało usunięte przez CASCADE)
     SELECT nazwa INTO v_exercise_name 
     FROM exercises 
     WHERE id = COALESCE(NEW.exercise_id, OLD.exercise_id);
+    
+    -- Jeśli brak nazwy ćwiczenia (usunięte), użyj ID
+    v_exercise_name := COALESCE(v_exercise_name, 'ID: ' || COALESCE(NEW.exercise_id, OLD.exercise_id)::text);
     
     IF TG_OP = 'INSERT' THEN
         INSERT INTO training_commits (user_id, training_id, typ_zmian, opis, nowa_wartosc)
