@@ -37,22 +37,28 @@ class TrainingRepository extends BaseRepository {
      */
     public function getWithExercises(int $trainingId): array {
         $stmt = $this->executeQuery(
-            "SELECT t.*, json_agg(json_build_object(
-                'id', te.id,
-                'exercise_id', e.id,
-                'exercise_name', e.nazwa,
-                'category', e.kategoria,
-                'type', e.typ,
-                'order', te.kolejnosc,
-                'default_series', te.series_domyslne,
-                'default_weight', te.ciezar_domyslny,
-                'default_reps', te.powtorzenia_domyslne
-            )) as exercises
+            "SELECT t.*, (
+                SELECT json_agg(exercise_data ORDER BY exercise_data->>'order')
+                FROM (
+                    SELECT json_build_object(
+                        'id', te.id,
+                        'exercise_id', e.id,
+                        'exercise_name', e.nazwa,
+                        'category', e.kategoria,
+                        'type', e.typ,
+                        'order', te.kolejnosc,
+                        'default_series', te.series_domyslne,
+                        'default_weight', te.ciezar_domyslny,
+                        'default_reps', te.powtorzenia_domyslne
+                    ) as exercise_data
+                    FROM training_exercises te
+                    JOIN exercises e ON te.exercise_id = e.id
+                    WHERE te.training_id = t.id
+                    ORDER BY te.kolejnosc ASC
+                ) sub
+            ) as exercises
             FROM {$this->table} t
-            LEFT JOIN training_exercises te ON t.id = te.training_id
-            LEFT JOIN exercises e ON te.exercise_id = e.id
-            WHERE t.id = :id
-            GROUP BY t.id",
+            WHERE t.id = :id",
             [':id' => $trainingId]
         );
         

@@ -25,3 +25,47 @@
 [2026-02-03 13:17:14] [ERROR] [2026-02-03 13:17:14] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21
 [2026-02-03 13:17:15] [ERROR] [2026-02-03 13:17:15] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21
 [2026-02-03 13:17:22] [ERROR] [2026-02-03 13:17:22] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21
+[2026-02-03 14:41:34] [ERROR] [2026-02-03 14:41:34] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21
+[2026-02-03 14:42:03] [ERROR] [2026-02-03 14:42:03] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21
+[2026-02-03 14:42:04] [ERROR] [2026-02-03 14:42:04] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21
+[2026-02-03 14:42:05] [ERROR] [2026-02-03 14:42:05] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21
+[2026-02-03 14:42:06] [ERROR] [2026-02-03 14:42:06] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21
+[2026-02-03 14:43:34] [ERROR] [2026-02-03 14:43:34] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21
+[2026-02-03 14:43:38] [ERROR] [2026-02-03 14:43:38] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21
+[2026-02-03 14:44:20] [ERROR] [2026-02-03 14:44:20] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21
+[2026-02-03 14:44:21] [ERROR] [2026-02-03 14:44:21] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21
+[2026-02-03 14:44:24] [ERROR] [2026-02-03 14:44:24] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21
+[2026-02-03 14:44:24] [ERROR] [2026-02-03 14:44:24] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21
+[2026-02-03 19:39:54] [EXCEPTION] [2026-02-03 19:39:54] Error: Call to undefined method App\Repository\TrainingRepository::getUserTrainings() in /app/src/Service/ExportService.php:73
+#0 /app/src/Service/ExportService.php(137): App\Service\ExportService->exportTrainingsToCSV(16)
+#1 /app/src/Controller/ExportController.php(43): App\Service\ExportService->exportAllToCSV(16)
+#2 /app/routing.php(66): App\Controller\ExportController->exportCSV()
+#3 /app/routing.php(300): routing::{closure}(Array)
+#4 /app/routing.php(65): routing::route('GET', '/api/export/csv', 'GET', '/api/export/csv...', Object(Closure))
+#5 /app/index.php(16): routing::run('/api/export/csv')
+#6 {main}
+[2026-02-03 19:41:06] [EXCEPTION] [2026-02-03 19:41:06] Error: Call to undefined method App\Repository\TrainingRepository::getUserTrainings() in /app/src/Service/ExportService.php:73
+#0 /app/src/Controller/ExportController.php(41): App\Service\ExportService->exportTrainingsToCSV(16)
+#1 /app/routing.php(66): App\Controller\ExportController->exportCSV()
+#2 /app/routing.php(300): routing::{closure}(Array)
+#3 /app/routing.php(65): routing::route('GET', '/api/export/csv', 'GET', '/api/export/csv...', Object(Closure))
+#4 /app/index.php(16): routing::run('/api/export/csv')
+#5 {main}
+[2026-02-03 19:41:48] [EXCEPTION] [2026-02-03 19:41:48] Error: Call to undefined method App\Repository\TrainingRepository::getUserTrainings() in /app/src/Service/ExportService.php:154
+#0 /app/src/Controller/ExportController.php(76): App\Service\ExportService->generatePDFContent(16)
+#1 /app/routing.php(70): App\Controller\ExportController->exportPDF()
+#2 /app/routing.php(300): routing::{closure}(Array)
+#3 /app/routing.php(69): routing::route('GET', '/api/export/pdf', 'GET', '/api/export/pdf...', Object(Closure))
+#4 /app/index.php(16): routing::run('/api/export/pdf')
+#5 {main}
+[2026-02-03 20:01:16] [EXCEPTION] [2026-02-03 20:01:16] Error: Call to undefined method App\Repository\TrainingRepository::getUserTrainings() in /app/src/Service/ExportService.php:139
+#0 /app/src/Controller/ExportController.php(76): App\Service\ExportService->generatePDFContent(16)
+#1 /app/routing.php(70): App\Controller\ExportController->exportPDF()
+#2 /app/routing.php(300): routing::{closure}(Array)
+#3 /app/routing.php(69): routing::route('GET', '/api/export/pdf', 'GET', '/api/export/pdf...', Object(Closure))
+#4 /app/index.php(16): routing::run('/api/export/pdf')
+#5 {main}
+[2026-02-03 20:02:25] [ERROR] [2026-02-03 20:02:25] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21
+[2026-02-03 20:02:28] [ERROR] [2026-02-03 20:02:28] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21
+[2026-02-03 20:03:16] [ERROR] [2026-02-03 20:03:16] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21
+[2026-02-03 20:03:18] [ERROR] [2026-02-03 20:03:18] Compile Error: Access level to App\Controller\AdminController::requireAdmin() must be protected (as in class App\Controller\BaseController) or weaker in /app/src/Controller/AdminController.php on line 21

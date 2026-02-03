@@ -50,9 +50,38 @@ class ExerciseRepository extends BaseRepository {
             'opis' => $data['opis'] ?? null,
             'kategoria' => $data['kategoria'],
             'typ' => $data['typ'],
+            'user_id' => $data['user_id'] ?? null,
         ];
 
         return $this->insert($exerciseData);
+    }
+    
+    /**
+     * Get exercises for user (global + personal)
+     */
+    public function getAllForUser(?int $userId, int $limit = null, int $offset = 0): array {
+        if ($userId === null) {
+            // Not logged in - only global
+            return $this->getAll($limit, $offset);
+        }
+        
+        // Get global exercises + user's personal exercises
+        $query = "SELECT * FROM {$this->table} 
+                  WHERE user_id IS NULL OR user_id = :user_id 
+                  ORDER BY nazwa ASC";
+        
+        if ($limit) {
+            $query .= " LIMIT :limit OFFSET :offset";
+        }
+        
+        $params = [':user_id' => $userId];
+        if ($limit) {
+            $params[':limit'] = $limit;
+            $params[':offset'] = $offset;
+        }
+        
+        $stmt = $this->executeQuery($query, $params);
+        return $stmt->fetchAll();
     }
 
     // ========================================

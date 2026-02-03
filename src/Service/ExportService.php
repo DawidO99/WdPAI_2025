@@ -27,39 +27,24 @@ class ExportService {
     public function exportWorkoutsToCSV(int $userId): string {
         $workouts = $this->workoutRepo->getUserWorkouts($userId, 1000, 0);
         
-        $csv = "Data,Trening,Czas (min),Notatka,Cwiczenia\n";
+        $csv = "Data,Trening,Czas (min),Notatka,Liczba cwiczen,Volume (kg)\n";
         
         foreach ($workouts as $workout) {
-            $date = $workout['data'] ?? '';
-            $trainingName = $workout['training_nazwa'] ?? 'Quick Workout';
-            $duration = $workout['czas_trwania'] ?? 0;
-            $note = str_replace(["\n", "\r", ","], [" ", " ", ";"], $workout['notatka'] ?? '');
-            
-            // Get exercises for this workout
-            $exercises = $workout['exercises'] ?? [];
-            $exerciseList = [];
-            
-            if (is_string($exercises)) {
-                $exercises = json_decode($exercises, true) ?? [];
-            }
-            
-            foreach ($exercises as $ex) {
-                $exerciseList[] = sprintf(
-                    "%s: %dx%d@%.1fkg",
-                    $ex['nazwa'] ?? 'Ćwiczenie',
-                    $ex['serie'] ?? 0,
-                    $ex['powtorzenia'] ?? 0,
-                    $ex['ciezar'] ?? 0
-                );
-            }
+            $date = $workout['start_time'] ?? '';
+            $trainingName = $workout['training_name'] ?? 'Quick Workout';
+            $duration = $workout['duration_minutes'] ?? 0;
+            $note = str_replace(["\n", "\r", ","], [" ", " ", ";"], $workout['notes'] ?? '');
+            $exerciseCount = $workout['exercise_count'] ?? 0;
+            $volume = $workout['total_volume'] ?? 0;
             
             $csv .= sprintf(
-                '"%s","%s",%d,"%s","%s"' . "\n",
+                '"%s","%s",%d,"%s",%d,%.1f' . "\n",
                 $date,
                 $trainingName,
                 $duration,
                 $note,
-                implode('; ', $exerciseList)
+                $exerciseCount,
+                $volume
             );
         }
         
@@ -70,7 +55,7 @@ class ExportService {
      * Export trainings to CSV
      */
     public function exportTrainingsToCSV(int $userId): string {
-        $trainings = $this->trainingRepo->getUserTrainings($userId);
+        $trainings = $this->trainingRepo->getByUserId($userId);
         
         $csv = "Nazwa,Typ,Opis,Liczba cwiczen,Data utworzenia\n";
         
@@ -200,14 +185,15 @@ class ExportService {
         $html .= '<h2>🏃 Historia Treningów</h2>';
         if (count($workouts) > 0) {
             $html .= '<table>
-                <tr><th>Data</th><th>Trening</th><th>Czas</th><th>Notatka</th></tr>';
+                <tr><th>Data</th><th>Trening</th><th>Czas</th><th>Ćwiczenia</th><th>Volume</th></tr>';
             foreach (array_slice($workouts, 0, 20) as $w) {
                 $html .= sprintf(
-                    '<tr><td>%s</td><td>%s</td><td>%d min</td><td>%s</td></tr>',
-                    substr($w['data'] ?? '', 0, 10),
-                    htmlspecialchars($w['training_nazwa'] ?? 'Quick Workout'),
-                    $w['czas_trwania'] ?? 0,
-                    htmlspecialchars(substr($w['notatka'] ?? '', 0, 50))
+                    '<tr><td>%s</td><td>%s</td><td>%d min</td><td>%d</td><td>%.1f kg</td></tr>',
+                    substr($w['start_time'] ?? '', 0, 10),
+                    htmlspecialchars($w['training_name'] ?? 'Quick Workout'),
+                    $w['duration_minutes'] ?? 0,
+                    $w['exercise_count'] ?? 0,
+                    $w['total_volume'] ?? 0
                 );
             }
             $html .= '</table>';

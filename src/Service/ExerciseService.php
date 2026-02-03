@@ -12,7 +12,14 @@ class ExerciseService extends BaseService {
     }
 
     /**
-     * Get all exercises
+     * Get all exercises for user (global + personal)
+     */
+    public function getAllForUser(?int $userId, int $limit = null, int $offset = 0): array {
+        return $this->repository->getAllForUser($userId, $limit, $offset);
+    }
+    
+    /**
+     * Get all exercises (no filtering)
      */
     public function getAll(int $limit = null, int $offset = 0): array {
         return $this->repository->getAll($limit, $offset);

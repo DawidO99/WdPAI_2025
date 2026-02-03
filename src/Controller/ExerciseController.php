@@ -17,7 +17,7 @@ class ExerciseController extends BaseController {
     }
 
     /**
-     * GET /api/exercises - Get all exercises (with pagination)
+     * GET /api/exercises - Get all exercises (global + user's personal)
      */
     public function getAll(): void {
         if ($this->getMethod() !== 'GET') {
@@ -30,8 +30,11 @@ class ExerciseController extends BaseController {
 
             $limit = min((int)$limit, 100); // Max 100
             $offset = max((int)$offset, 0);
+            
+            // Get current user ID (null if not logged in)
+            $userId = $this->getCurrentUserId();
 
-            $exercises = $this->exerciseService->getAll($limit, $offset);
+            $exercises = $this->exerciseService->getAllForUser($userId, $limit, $offset);
             $this->success(['exercises' => $exercises, 'count' => count($exercises)], 200);
         } catch (\Exception $e) {
             $this->error($e->getMessage(), 400);
@@ -115,6 +118,7 @@ class ExerciseController extends BaseController {
 
     /**
      * POST /api/exercises - Create new exercise (logged in users)
+     * Users create personal exercises (user_id set), admins create global (user_id NULL)
      */
     public function create(): void {
         if ($this->getMethod() !== 'POST') {
@@ -135,6 +139,13 @@ class ExerciseController extends BaseController {
         // Set default type if not provided
         if (!isset($data['typ'])) {
             $data['typ'] = 'compound'; // default type
+        }
+        
+        // Set user_id: NULL for admin (global), current user for regular users
+        if ($this->authService->isAdmin()) {
+            $data['user_id'] = null; // Global exercise
+        } else {
+            $data['user_id'] = $this->getCurrentUserId(); // Personal exercise
         }
 
         try {
