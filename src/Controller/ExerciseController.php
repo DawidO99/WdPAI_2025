@@ -157,7 +157,7 @@ class ExerciseController extends BaseController {
     }
 
     /**
-     * PUT /api/exercises/:id - Update exercise (admin only)
+     * PUT /api/exercises/:id - Update exercise (owner or admin)
      */
     public function update(int $id): void {
         if ($this->getMethod() !== 'PUT') {
@@ -168,8 +168,18 @@ class ExerciseController extends BaseController {
             $this->error("Unauthorized", 401);
         }
 
-        if (!$this->authService->isAdmin()) {
-            $this->error("Forbidden - admin access required", 403);
+        // Check ownership or admin
+        $exercise = $this->exerciseService->getById($id);
+        if (!$exercise) {
+            $this->error("Exercise not found", 404);
+        }
+        
+        $currentUserId = $this->getCurrentUserId();
+        $isOwner = $exercise['user_id'] !== null && $exercise['user_id'] == $currentUserId;
+        $isAdmin = $this->authService->isAdmin();
+        
+        if (!$isOwner && !$isAdmin) {
+            $this->error("Forbidden - you can only edit your own exercises", 403);
         }
 
         $data = $this->getJsonBody();
@@ -178,15 +188,12 @@ class ExerciseController extends BaseController {
             $this->exerciseService->update($id, $data);
             $this->success(['message' => 'Exercise updated'], 200);
         } catch (\Exception $e) {
-            if ($e->getMessage() === "Exercise not found") {
-                $this->error($e->getMessage(), 404);
-            }
             $this->error($e->getMessage(), 400);
         }
     }
 
     /**
-     * DELETE /api/exercises/:id - Delete exercise (admin only)
+     * DELETE /api/exercises/:id - Delete exercise (owner or admin)
      */
     public function delete(int $id): void {
         if ($this->getMethod() !== 'DELETE') {
@@ -197,8 +204,18 @@ class ExerciseController extends BaseController {
             $this->error("Unauthorized", 401);
         }
 
-        if (!$this->authService->isAdmin()) {
-            $this->error("Forbidden - admin access required", 403);
+        // Check ownership or admin
+        $exercise = $this->exerciseService->getById($id);
+        if (!$exercise) {
+            $this->error("Exercise not found", 404);
+        }
+        
+        $currentUserId = $this->getCurrentUserId();
+        $isOwner = $exercise['user_id'] !== null && $exercise['user_id'] == $currentUserId;
+        $isAdmin = $this->authService->isAdmin();
+        
+        if (!$isOwner && !$isAdmin) {
+            $this->error("Forbidden - you can only delete your own exercises", 403);
         }
 
         try {

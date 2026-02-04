@@ -107,11 +107,14 @@ document.addEventListener('click', (e) => {
 });
 
 // ===== DASHBOARD: USER INFO =====
+let currentUserId = null;
+
 async function loadUserInfo() {
     try {
         const data = await apiCall('/api/auth/me');
         const userInfo = document.getElementById('userInfo');
         if (userInfo && data.data) {
+            currentUserId = data.data.id;
             userInfo.innerHTML = `<span>Witaj, <strong>${data.data.username}</strong>!</span>`;
             
             // Show admin button if user is admin
@@ -1078,13 +1081,30 @@ function renderExercises() {
         return;
     }
     
-    container.innerHTML = allExercises.map(ex => `
-        <div class="exercise-card" title="${ex.opis || ''}">
-            <div class="exercise-card-name">${ex.nazwa}</div>
-            <div class="exercise-card-desc">${ex.opis || ''}</div>
-            <div class="exercise-card-category">${ex.kategoria} • ${ex.typ || 'compound'}</div>
-        </div>
-    `).join('');
+    container.innerHTML = allExercises.map(ex => {
+        const isOwner = ex.user_id && ex.user_id === currentUserId;
+        const ownerBadge = isOwner ? '<span class="exercise-owner-badge">Twoje</span>' : '';
+        const editButtons = isOwner ? `
+            <div class="exercise-card-actions">
+                <button class="btn-icon" onclick="openEditExerciseModal(${ex.id})" title="Edytuj">✏️</button>
+                <button class="btn-icon" onclick="deleteUserExercise(${ex.id}, '${ex.nazwa.replace(/'/g, "\\'")}')" title="Usuń">🗑️</button>
+            </div>
+        ` : '';
+        
+        return `
+            <div class="exercise-card ${isOwner ? 'exercise-card-owned' : ''}" title="${ex.opis || ''}">
+                <div class="exercise-card-header">
+                    <div class="exercise-card-name">${ex.nazwa}</div>
+                    ${ownerBadge}
+                </div>
+                <div class="exercise-card-desc">${ex.opis || ''}</div>
+                <div class="exercise-card-footer">
+                    <span class="exercise-card-category">${ex.kategoria} • ${ex.typ || 'compound'}</span>
+                    ${editButtons}
+                </div>
+            </div>
+        `;
+    }).join('');
 }
 
 function searchExercises() {
@@ -1151,7 +1171,79 @@ async function addCustomExercise() {
     }
 }
 
-// Already handled by event listeners in init
+// ===== USER EXERCISE EDIT/DELETE =====
+let editingExerciseId = null;
+
+function openEditExerciseModal(exerciseId) {
+    const exercise = allExercises.find(ex => ex.id === exerciseId);
+    if (!exercise) return;
+    
+    editingExerciseId = exerciseId;
+    
+    document.getElementById('editExerciseId').value = exercise.id;
+    document.getElementById('editExerciseName').value = exercise.nazwa;
+    document.getElementById('editExerciseCategory').value = exercise.kategoria;
+    document.getElementById('editExerciseDesc').value = exercise.opis || '';
+    
+    openModal('editExerciseModal');
+}
+
+async function saveEditedExercise() {
+    if (!editingExerciseId) return;
+    
+    const nazwa = document.getElementById('editExerciseName')?.value?.trim();
+    const kategoria = document.getElementById('editExerciseCategory')?.value;
+    const opis = document.getElementById('editExerciseDesc')?.value?.trim() || '';
+    
+    if (!nazwa) {
+        alert('Podaj nazwę ćwiczenia');
+        return;
+    }
+    if (!kategoria) {
+        alert('Wybierz kategorię');
+        return;
+    }
+    
+    try {
+        await apiCall(`/api/exercises/${editingExerciseId}`, {
+            method: 'PUT',
+            body: JSON.stringify({ nazwa, kategoria, opis })
+        });
+        
+        alert('Ćwiczenie zaktualizowane! ✅');
+        closeModal('editExerciseModal');
+        editingExerciseId = null;
+        
+        await loadAllExercises();
+        await loadExercisesForWorkoutModal();
+    } catch (error) {
+        console.error('Error updating exercise:', error);
+        alert('Błąd: ' + (error.message || 'Błąd aktualizacji ćwiczenia'));
+    }
+}
+
+let deleteExerciseConfirm = null;
+
+async function deleteUserExercise(exerciseId, exerciseName) {
+    if (deleteExerciseConfirm === exerciseId) {
+        // Second click - confirm delete
+        try {
+            await apiCall(`/api/exercises/${exerciseId}`, { method: 'DELETE' });
+            alert('Ćwiczenie usunięte! 🗑️');
+            await loadAllExercises();
+            await loadExercisesForWorkoutModal();
+        } catch (error) {
+            console.error('Error deleting exercise:', error);
+            alert('Błąd: ' + (error.message || 'Błąd usuwania ćwiczenia'));
+        }
+        deleteExerciseConfirm = null;
+    } else {
+        // First click - ask for confirmation
+        deleteExerciseConfirm = exerciseId;
+        alert(`Kliknij ponownie aby potwierdzić usunięcie "${exerciseName}"`);
+        setTimeout(() => { deleteExerciseConfirm = null; }, 3000);
+    }
+}
 
 // ===== LOGOUT =====
 async function logout() {
