@@ -1114,9 +1114,11 @@ function filterByCategory(category) {
 async function addCustomExercise() {
     const nameInput = document.getElementById('newExerciseName');
     const categorySelect = document.getElementById('newExerciseCategory');
+    const descInput = document.getElementById('newExerciseDesc');
     
     const nazwa = nameInput?.value?.trim();
     const kategoria = categorySelect?.value;
+    const opis = descInput?.value?.trim() || '';
     
     if (!nazwa) {
         alert('Podaj nazwę ćwiczenia');
@@ -1130,12 +1132,13 @@ async function addCustomExercise() {
     try {
         await apiCall('/api/exercises', {
             method: 'POST',
-            body: JSON.stringify({ nazwa, kategoria, typ: 'compound' })
+            body: JSON.stringify({ nazwa, kategoria, opis, typ: 'compound' })
         });
         
         alert('Ćwiczenie dodane! 🎉');
         nameInput.value = '';
         categorySelect.value = '';
+        if (descInput) descInput.value = '';
         
         // Reload exercises list
         await loadAllExercises();

@@ -281,8 +281,8 @@
                 <!-- Formularz dodawania własnego ćwiczenia -->
                 <div class="add-exercise-form" style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
                     <h4 style="margin-bottom: 0.5rem;">➕ Dodaj własne ćwiczenie</h4>
-                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                        <input type="text" id="newExerciseName" class="form-control" placeholder="Nazwa ćwiczenia" style="flex: 2; min-width: 150px;">
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.5rem;">
+                        <input type="text" id="newExerciseName" class="form-control" placeholder="Nazwa ćwiczenia (np. curl -X MyLift)" style="flex: 2; min-width: 150px;">
                         <select id="newExerciseCategory" class="form-control" style="flex: 1; min-width: 100px;">
                             <option value="">Kategoria...</option>
                             <option value="chest">Klatka</option>
@@ -294,6 +294,9 @@
                             <option value="core">Core</option>
                             <option value="cardio">Cardio</option>
                         </select>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                        <input type="text" id="newExerciseDesc" class="form-control" placeholder="Opis (np. Wyciskanie sztangi leżąc)" style="flex: 3; min-width: 200px;">
                         <button type="button" class="btn btn-primary" id="addCustomExerciseBtn">Dodaj</button>
                     </div>
                 </div>
