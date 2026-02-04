@@ -436,7 +436,7 @@ async function loadExercisesForWorkoutModal() {
         
         if (select) {
             select.innerHTML = '<option value="">Wybierz ćwiczenie...</option>' +
-                exercises.map(ex => `<option value="${ex.id}" data-name="${ex.nazwa}">${ex.nazwa}</option>`).join('');
+                exercises.map(ex => `<option value="${ex.id}" data-name="${ex.nazwa}" title="${ex.opis || ''}">${ex.nazwa} (${ex.opis ? ex.opis.substring(0, 30) : ex.kategoria})</option>`).join('');
         }
     } catch (error) {
         console.error('Error loading exercises:', error);
@@ -566,9 +566,12 @@ async function viewTrainingPlan(trainingId) {
             exercisesEl.innerHTML = '<p class="text-muted">Ten plan nie zawiera ćwiczeń</p>';
         } else {
             exercisesEl.innerHTML = exercises.map((ex, i) => `
-                <div class="training-exercise-item">
+                <div class="training-exercise-item" title="${ex.exercise_desc || ex.opis || ''}">
                     <span class="exercise-order">${i + 1}.</span>
-                    <span class="exercise-name">${ex.exercise_name || ex.nazwa}</span>
+                    <div class="exercise-info">
+                        <span class="exercise-name">${ex.exercise_name || ex.nazwa}</span>
+                        <span class="exercise-desc">${ex.exercise_desc || ex.opis || ''}</span>
+                    </div>
                     <span class="exercise-details">${ex.default_series || 3}x${ex.default_reps || 10} @ ${ex.default_weight || 0}kg</span>
                 </div>
             `).join('');
@@ -660,7 +663,7 @@ async function loadExercisesForEditTrainingModal() {
         
         if (select) {
             select.innerHTML = '<option value="">Dodaj ćwiczenie...</option>' +
-                exercises.map(ex => `<option value="${ex.id}" data-name="${ex.nazwa}">${ex.nazwa}</option>`).join('');
+                exercises.map(ex => `<option value="${ex.id}" data-name="${ex.nazwa}" data-desc="${ex.opis || ''}">${ex.nazwa} (${ex.opis ? ex.opis.substring(0, 25) + '...' : ex.kategoria})</option>`).join('');
         }
     } catch (error) {
         console.error('Error loading exercises:', error);
@@ -869,7 +872,7 @@ async function loadExercisesForWorkoutView() {
         
         if (select) {
             select.innerHTML = '<option value="">Dodaj ćwiczenie...</option>' +
-                exercises.map(ex => `<option value="${ex.id}" data-name="${ex.nazwa}">${ex.nazwa}</option>`).join('');
+                exercises.map(ex => `<option value="${ex.id}" data-name="${ex.nazwa}" data-desc="${ex.opis || ''}">${ex.nazwa} (${ex.opis ? ex.opis.substring(0, 25) + '...' : ex.kategoria})</option>`).join('');
         }
     } catch (error) {
         console.error('Error loading exercises:', error);
@@ -1076,9 +1079,10 @@ function renderExercises() {
     }
     
     container.innerHTML = allExercises.map(ex => `
-        <div class="exercise-card">
+        <div class="exercise-card" title="${ex.opis || ''}">
             <div class="exercise-card-name">${ex.nazwa}</div>
-            <div class="exercise-card-category">${ex.kategoria}</div>
+            <div class="exercise-card-desc">${ex.opis || ''}</div>
+            <div class="exercise-card-category">${ex.kategoria} • ${ex.typ || 'compound'}</div>
         </div>
     `).join('');
 }
@@ -1392,7 +1396,7 @@ async function loadExercisesForTrainingModal() {
         
         if (select) {
             select.innerHTML = '<option value="">Wybierz ćwiczenie...</option>' +
-                exercises.map(ex => `<option value="${ex.id}" data-name="${ex.nazwa}">${ex.nazwa} (${ex.kategoria})</option>`).join('');
+                exercises.map(ex => `<option value="${ex.id}" data-name="${ex.nazwa}" data-desc="${ex.opis || ''}">${ex.nazwa} (${ex.opis ? ex.opis.substring(0, 25) + '...' : ex.kategoria})</option>`).join('');
         }
     } catch (error) {
         console.error('Error loading exercises for training modal:', error);
