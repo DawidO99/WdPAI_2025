@@ -36,3 +36,7 @@
 [2026-02-04 18:47:56] [info] [login_success] User: admin (IP: 172.18.0.1, User: admin)
 [2026-02-04 18:59:25] [info] [login_success] User: admin (IP: 172.18.0.1, User: admin)
 [2026-02-04 19:15:06] [info] [login_success] User: test (IP: 172.18.0.1, User: test)
+[2026-02-04 19:47:37] [info] [login_success] User: admin (IP: 172.18.0.1, User: admin)
+[2026-02-04 19:49:14] [warning] [login_failed] User: Telefon (IP: 172.18.0.1, User: guest)
+[2026-02-04 19:49:18] [info] [login_success] User: telefon (IP: 172.18.0.1, User: telefon)
+[2026-02-04 19:57:11] [info] [login_success] User: admin (IP: 172.18.0.1, User: admin)
