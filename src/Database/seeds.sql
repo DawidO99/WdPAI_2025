@@ -1,94 +1,129 @@
--- Seed data for DevLift
--- Insert test data
--- Passwords: admin123@A (admin), Test123@A (john_fitness), Jane123@A (jane_gains)
+-- ====================================
+-- SEED DATA FOR DEVLIFT
+-- IT-themed exercises and training plans
+-- ====================================
+-- Password for admin: admin123@A
 
--- Insert users
--- Passwords hashed with Argon2ID (generated with PHP: password_hash('password', PASSWORD_ARGON2ID))
+-- Insert admin user
 INSERT INTO users (username, password, email, imie, nazwisko, waga, wzrost, wiek, plec, cel, rola, motyw, created_at, updated_at)
 VALUES
-    ('admin', '$argon2id$v=19$m=19456,t=2,p=1$WkN4dWZoRVlEWnJ5TTg3OA$PzKXJz6FkI+E7hOlNpnfuXYEGa8J3jVTIVz2oW2ZPFM', 'admin@devlift.local', 'Admin', 'System', 80.5, 180, 30, 'M', 'administration', 'admin', 'dark', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    ('john_fitness', '$argon2id$v=19$m=19456,t=2,p=1$dXJ6UjJxcU5LMERMNWhOdw$Kev2lYKBcX0jKiHZv6SyL2u1Ym8gRYBKxJw9pNTCbOk', 'john@devlift.local', 'John', 'Doe', 75.0, 175, 25, 'M', 'strength', 'user', 'light', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    ('jane_gains', '$argon2id$v=19$m=19456,t=2,p=1$Y29KdXozczRsVDZKSzFLUg$nVZSFtNWWvGQ7wHw6uBz5gqaLRh5qlKH8sZM3K8PU8U', 'jane@devlift.local', 'Jane', 'Smith', 65.0, 168, 28, 'F', 'muscle', 'user', 'forWomen', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+    ('admin', '$argon2id$v=19$m=19456,t=2,p=1$WkN4dWZoRVlEWnJ5TTg3OA$PzKXJz6FkI+E7hOlNpnfuXYEGa8J3jVTIVz2oW2ZPFM', 'admin@devlift.local', 'Admin', 'System', 80.5, 180, 30, 'M', 'administration', 'admin', 'dark', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
--- Insert exercises
-INSERT INTO exercises (nazwa, opis, kategoria, typ)
-VALUES
-    ('Bench Press', 'Barbell chest exercise', 'chest', 'compound'),
-    ('Squats', 'Barbell leg exercise', 'legs', 'compound'),
-    ('Deadlift', 'Full body exercise', 'back', 'compound'),
-    ('Pull-ups', 'Upper body exercise', 'back', 'compound'),
-    ('Dumbbell Curl', 'Arm isolation exercise', 'biceps', 'isolation'),
-    ('Tricep Dips', 'Arm isolation exercise', 'triceps', 'isolation'),
-    ('Leg Press', 'Lower body compound', 'legs', 'compound'),
-    ('Shoulder Press', 'Upper body compound', 'shoulders', 'compound'),
-    ('Lateral Raise', 'Shoulder isolation', 'shoulders', 'isolation'),
-    ('Barbell Row', 'Back compound exercise', 'back', 'compound');
+-- ====================================
+-- IT-THEMED EXERCISES (31 exercises)
+-- ====================================
 
--- Insert trainings
-INSERT INTO trainings (user_id, nazwa, opis, typ, is_template)
-VALUES
-    (2, 'Push Day', 'Chest, shoulders, triceps', 'custom', FALSE),
-    (2, 'Pull Day', 'Back and biceps', 'custom', FALSE),
-    (3, 'Leg Day', 'Full leg workout', 'custom', FALSE);
+-- CHEST (klatka)
+INSERT INTO exercises (nazwa, opis, kategoria, typ) VALUES
+('git push-ups', 'Pompki klasyczne', 'chest', 'compound'),
+('git push --bench', 'Wyciskanie sztangi na ławce płaskiej', 'chest', 'compound'),
+('git push --incline', 'Wyciskanie na ławce skośnej', 'chest', 'compound'),
+('merge(chest, fly)', 'Rozpiętki ze sztangielkami', 'chest', 'isolation');
 
--- Insert training_exercises
-INSERT INTO training_exercises (training_id, exercise_id, kolejnosc, series_domyslne, ciezar_domyslny, powtorzenia_domyslne)
-VALUES
-    (1, 1, 1, 4, 100.0, 6),    -- Bench Press to Push Day
-    (1, 8, 2, 3, 50.0, 8),     -- Shoulder Press to Push Day
-    (1, 6, 3, 3, 30.0, 10),    -- Tricep Dips to Push Day
-    (2, 10, 1, 4, 120.0, 5),   -- Barbell Row to Pull Day
-    (2, 4, 2, 3, 60.0, 8),     -- Pull-ups to Pull Day
-    (2, 5, 3, 3, 20.0, 10),    -- Dumbbell Curl to Pull Day
-    (3, 2, 1, 4, 150.0, 5),    -- Squats to Leg Day
-    (3, 7, 2, 4, 300.0, 6),    -- Leg Press to Leg Day
-    (3, 9, 3, 3, 15.0, 12);    -- Lateral Raise to Leg Day
+-- BACK (plecy)
+INSERT INTO exercises (nazwa, opis, kategoria, typ) VALUES
+('git pull-ups', 'Podciąganie na drążku', 'back', 'compound'),
+('git pull --lat', 'Ściąganie drążka wyciągu górnego', 'back', 'compound'),
+('SELECT * FROM rows', 'Wiosłowanie sztangą', 'back', 'compound'),
+('Ctrl+Z Deadlift', 'Martwy ciąg klasyczny', 'back', 'compound'),
+('npm install rows', 'Wiosłowanie na wyciągu', 'back', 'compound');
 
--- Insert workout_sessions (past trainings)
-INSERT INTO workout_sessions (user_id, training_id, data, czas_trwania, notatka)
-VALUES
-    (2, 1, NOW() - INTERVAL '7 days', 60, 'Great session, felt strong'),
-    (2, 2, NOW() - INTERVAL '5 days', 55, 'Good pump'),
-    (3, 3, NOW() - INTERVAL '3 days', 65, 'Legs felt heavy today'),
-    (2, 1, NOW() - INTERVAL '2 days', 58, 'Normal session');
+-- LEGS (nogi)
+INSERT INTO exercises (nazwa, opis, kategoria, typ) VALUES
+('while(squat)', 'Przysiady ze sztangą', 'legs', 'compound'),
+('for(leg) lunges', 'Wykroki', 'legs', 'compound'),
+('compile LegPress', 'Prasa do nóg', 'legs', 'compound'),
+('DROP TABLE deadlift', 'Martwy ciąg rumuński', 'legs', 'compound'),
+('leg.forEach(curl)', 'Uginanie nóg leżąc', 'legs', 'isolation'),
+('leg.map(extension)', 'Prostowanie nóg', 'legs', 'isolation');
 
--- Insert workout_exercises
-INSERT INTO workout_exercises (session_id, exercise_id, serie, ciezar, powtorzenia, notatka)
-VALUES
-    (1, 1, 4, 100.0, 6, 'All reps solid'),
-    (1, 8, 3, 50.0, 8, 'Felt good'),
-    (1, 6, 3, 30.0, 10, 'Slight struggle on last set'),
-    (2, 10, 4, 120.0, 5, 'Perfect form'),
-    (2, 4, 3, 60.0, 8, 'Good control'),
-    (2, 5, 3, 20.0, 10, 'Easy'),
-    (3, 2, 4, 150.0, 5, 'Heavy day'),
-    (3, 7, 4, 300.0, 6, 'Felt strong'),
-    (3, 9, 3, 15.0, 12, 'Good pump'),
-    (4, 1, 4, 100.0, 6, 'Standard');
+-- SHOULDERS (barki)
+INSERT INTO exercises (nazwa, opis, kategoria, typ) VALUES
+('deploy(shoulderPress)', 'Wyciskanie sztangi nad głowę', 'shoulders', 'compound'),
+('new LateralRaise()', 'Unoszenie sztangielek bokiem', 'shoulders', 'isolation'),
+('git rebase facePull', 'Ściąganie liny do twarzy', 'shoulders', 'isolation'),
+('404 Shrugs Not Found', 'Wznosy barków (trapeze)', 'shoulders', 'isolation');
 
--- Insert body measurements
-INSERT INTO body_measurements (user_id, data, waga, wzrost)
-VALUES
-    (2, NOW() - INTERVAL '30 days', 72.0, 175),
-    (2, NOW() - INTERVAL '15 days', 73.5, 175),
-    (2, NOW() - INTERVAL '7 days', 74.0, 175),
-    (2, NOW(), 75.0, 175),
-    (3, NOW() - INTERVAL '30 days', 64.0, 168),
-    (3, NOW() - INTERVAL '15 days', 64.5, 168),
-    (3, NOW(), 65.0, 168);
+-- BICEPS
+INSERT INTO exercises (nazwa, opis, kategoria, typ) VALUES
+('curl -X Barbell', 'Uginanie sztangi na biceps', 'biceps', 'isolation'),
+('curl -X Dumbbell', 'Uginanie sztangielek', 'biceps', 'isolation'),
+('curl --hammer', 'Uginanie młotkowe', 'biceps', 'isolation'),
+('async curl()', 'Uginanie na modlitewniku', 'biceps', 'isolation');
 
--- Insert user_exercises_favorites
-INSERT INTO user_exercises_favorites (user_id, exercise_id)
-VALUES
-    (2, 1),  -- John likes Bench Press
-    (2, 2),  -- John likes Squats
-    (2, 3),  -- John likes Deadlift
-    (3, 2),  -- Jane likes Squats
-    (3, 7);  -- Jane likes Leg Press
+-- TRICEPS
+INSERT INTO exercises (nazwa, opis, kategoria, typ) VALUES
+('console.log(pushdown)', 'Prostowanie na wyciągu', 'triceps', 'isolation'),
+('try { dips }', 'Pompki na poręczach', 'triceps', 'compound'),
+('throw Extension()', 'Prostowanie zza głowy', 'triceps', 'isolation'),
+('debug.skullCrusher()', 'French press - łamacze czaszek', 'triceps', 'isolation');
 
--- Insert training_commits
-INSERT INTO training_commits (user_id, training_id, typ_zmian, opis, nowa_wartosc)
-VALUES
-    (2, 1, 'training_created', 'Created new training: Push Day', 'Push Day'),
-    (2, 2, 'training_created', 'Created new training: Pull Day', 'Pull Day'),
-    (3, 3, 'training_created', 'Created new training: Leg Day', 'Leg Day');
+-- CORE (brzuch)
+INSERT INTO exercises (nazwa, opis, kategoria, typ) VALUES
+('import abs', 'Spięcia brzucha (crunches)', 'core', 'isolation'),
+('Promise.plank()', 'Deska (plank)', 'core', 'isolation'),
+('await twist', 'Skręty rosyjskie', 'core', 'isolation'),
+('catch(legRaise)', 'Unoszenie nóg w zwisie', 'core', 'isolation');
+
+-- ====================================
+-- TRAINING TEMPLATES (Gotowe plany)
+-- ====================================
+
+INSERT INTO trainings (user_id, nazwa, opis, typ, is_template) VALUES
+(1, 'Merge Day', 'Push day - klatka, barki, triceps. Mergujemy wszystkie pushe!', 'framework', TRUE),
+(1, 'Pull Request', 'Pull day - plecy i biceps. Wyciągamy z repo maksimum!', 'framework', TRUE),
+(1, 'Leg-acy Code', 'Leg day - nogi pełny pakiet. Stary kod ale wciąż działa!', 'framework', TRUE),
+(1, 'Full Stack Developer', 'Full Body - wszystko po trochu. Pełny stack mięśni!', 'framework', TRUE),
+(1, 'Sprint Review', 'Core + kondycja. Kończymy sprint z formą!', 'framework', TRUE);
+
+-- ====================================
+-- TRAINING EXERCISES (ćwiczenia w planach)
+-- Note: Exercise IDs depend on insertion order
+-- ====================================
+
+-- MERGE DAY (Push) - training 1
+INSERT INTO training_exercises (training_id, exercise_id, kolejnosc, series_domyslne, ciezar_domyslny, powtorzenia_domyslne) VALUES
+(1, 2, 1, 4, 60, 8),   -- git push --bench
+(1, 3, 2, 3, 50, 10),  -- git push --incline
+(1, 4, 3, 3, 15, 12),  -- merge(chest, fly)
+(1, 16, 4, 4, 40, 8),  -- deploy(shoulderPress)
+(1, 17, 5, 3, 10, 12), -- new LateralRaise()
+(1, 25, 6, 3, 0, 12),  -- try { dips }
+(1, 24, 7, 3, 30, 12); -- console.log(pushdown)
+
+-- PULL REQUEST (Pull) - training 2
+INSERT INTO training_exercises (training_id, exercise_id, kolejnosc, series_domyslne, ciezar_domyslny, powtorzenia_domyslne) VALUES
+(2, 5, 1, 4, 0, 8),    -- git pull-ups
+(2, 6, 2, 4, 50, 10),  -- git pull --lat
+(2, 7, 3, 4, 70, 8),   -- SELECT * FROM rows
+(2, 9, 4, 3, 40, 12),  -- npm install rows
+(2, 20, 5, 3, 30, 10), -- curl -X Barbell
+(2, 22, 6, 3, 12, 12), -- curl --hammer
+(2, 18, 7, 3, 15, 15); -- git rebase facePull
+
+-- LEG-ACY CODE (Legs) - training 3
+INSERT INTO training_exercises (training_id, exercise_id, kolejnosc, series_domyslne, ciezar_domyslny, powtorzenia_domyslne) VALUES
+(3, 10, 1, 4, 80, 8),  -- while(squat)
+(3, 12, 2, 4, 150, 10),-- compile LegPress
+(3, 13, 3, 3, 60, 10), -- DROP TABLE deadlift
+(3, 11, 4, 3, 20, 12), -- for(leg) lunges
+(3, 14, 5, 3, 40, 12), -- leg.forEach(curl)
+(3, 15, 6, 3, 50, 12); -- leg.map(extension)
+
+-- FULL STACK DEVELOPER (Full Body) - training 4
+INSERT INTO training_exercises (training_id, exercise_id, kolejnosc, series_domyslne, ciezar_domyslny, powtorzenia_domyslne) VALUES
+(4, 10, 1, 3, 70, 8),  -- while(squat)
+(4, 2, 2, 3, 50, 8),   -- git push --bench
+(4, 5, 3, 3, 0, 8),    -- git pull-ups
+(4, 16, 4, 3, 35, 10), -- deploy(shoulderPress)
+(4, 8, 5, 3, 100, 5),  -- Ctrl+Z Deadlift
+(4, 28, 6, 3, 0, 15);  -- import abs
+
+-- SPRINT REVIEW (Core) - training 5
+INSERT INTO training_exercises (training_id, exercise_id, kolejnosc, series_domyslne, ciezar_domyslny, powtorzenia_domyslne) VALUES
+(5, 28, 1, 4, 0, 20),  -- import abs
+(5, 29, 2, 3, 0, 60),  -- Promise.plank() (sekundy)
+(5, 30, 3, 3, 5, 20),  -- await twist
+(5, 31, 4, 3, 0, 15),  -- catch(legRaise)
+(5, 1, 5, 3, 0, 15),   -- git push-ups
+(5, 10, 6, 2, 40, 15); -- while(squat)
