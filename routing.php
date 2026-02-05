@@ -61,6 +61,14 @@ class routing {
             (new AuthController())->me();
         })) return;
 
+        if (self::route($method, $path, 'GET', '/api/auth/session$', function() {
+            (new AuthController())->sessionStatus();
+        })) return;
+
+        if (self::route($method, $path, 'POST', '/api/auth/refresh$', function() {
+            (new AuthController())->refreshSession();
+        })) return;
+
         // Export routes
         if (self::route($method, $path, 'GET', '/api/export/csv$', function() {
             (new ExportController())->exportCSV();

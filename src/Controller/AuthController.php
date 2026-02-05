@@ -181,4 +181,56 @@ class AuthController extends BaseController {
     public function showRegisterForm(): void {
         $this->render('register');
     }
+
+    /**
+     * GET /api/auth/session - Get session status
+     */
+    public function sessionStatus(): void {
+        if ($this->getMethod() !== 'GET') {
+            $this->error("Method not allowed", 405);
+        }
+
+        $isLoggedIn = $this->authService->isLoggedIn();
+        
+        if (!$isLoggedIn) {
+            $this->success([
+                'authenticated' => false,
+                'session_valid' => false,
+            ]);
+            return;
+        }
+
+        $sessionInfo = SessionManager::getSessionInfo();
+        
+        $this->success([
+            'authenticated' => true,
+            'session_valid' => $sessionInfo['is_valid'],
+            'user_id' => $sessionInfo['user_id'],
+            'username' => $sessionInfo['username'],
+            'rola' => $sessionInfo['rola'],
+            'remaining_time' => $sessionInfo['remaining_time'],
+            'last_activity' => $sessionInfo['last_activity'],
+        ]);
+    }
+
+    /**
+     * POST /api/auth/refresh - Refresh session (keep alive)
+     */
+    public function refreshSession(): void {
+        if ($this->getMethod() !== 'POST') {
+            $this->error("Method not allowed", 405);
+        }
+
+        if (!$this->authService->isLoggedIn()) {
+            $this->error("Unauthorized", 401);
+        }
+
+        // Just accessing triggers activity update in SessionManager
+        SessionManager::init();
+        
+        $this->success([
+            'message' => 'Session refreshed',
+            'remaining_time' => SessionManager::getRemainingTime(),
+        ]);
+    }
 }

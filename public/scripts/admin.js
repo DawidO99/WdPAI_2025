@@ -147,13 +147,23 @@ function editUser(userId) {
 async function saveUser(e) {
     e.preventDefault();
     
-    const userId = document.getElementById('editUserId').value;
+    const userId = parseInt(document.getElementById('editUserId').value);
+    const newRole = document.getElementById('editUserRole').value;
     const data = {
         email: document.getElementById('editUserEmail').value,
         imie: document.getElementById('editUserFirstName').value,
         nazwisko: document.getElementById('editUserLastName').value,
-        rola: document.getElementById('editUserRole').value
+        rola: newRole
     };
+    
+    // Check if admin is changing their own role to non-admin
+    const isChangingOwnRole = userId === window.currentAdminId && newRole !== 'admin';
+    
+    if (isChangingOwnRole) {
+        if (!confirm('Zmieniasz swoją własną rolę na "user". Stracisz dostęp do panelu administratora. Kontynuować?')) {
+            return;
+        }
+    }
     
     try {
         await apiCall(`/api/admin/users/${userId}`, {
@@ -163,6 +173,16 @@ async function saveUser(e) {
         
         showToast('Użytkownik zaktualizowany!');
         closeModal('editUserModal');
+        
+        // If admin changed their own role - redirect immediately
+        if (isChangingOwnRole) {
+            showToast('Utracono uprawnienia administratora. Przekierowanie...', 'warning');
+            setTimeout(() => {
+                window.location.href = '/dashboard';
+            }, 1500);
+            return;
+        }
+        
         loadUsers();
     } catch (error) {
         showToast('Błąd: ' + error.message, 'error');
@@ -435,6 +455,8 @@ async function checkAdminAccess() {
             alert('Brak dostępu - wymagane uprawnienia administratora');
             window.location.href = '/dashboard';
         }
+        // Store current user ID for self-role-change detection
+        window.currentAdminId = data.data?.id;
     } catch (error) {
         window.location.href = '/login';
     }

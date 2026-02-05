@@ -4,6 +4,7 @@ namespace App\Utils;
 
 class SessionManager {
     private const DEFAULT_LIFETIME = 3600;
+    private const DEFAULT_IDLE_TIMEOUT = 1800; // 30 min idle timeout
     private const COOKIE_SECURE = true;
     private const COOKIE_HTTPONLY = true;
     private const COOKIE_SAMESITE = 'Lax';
@@ -11,6 +12,7 @@ class SessionManager {
     public static function init(): void {
         // Already started - do nothing
         if (session_status() === PHP_SESSION_ACTIVE) {
+            self::checkActivity();
             return;
         }
 
@@ -35,7 +37,85 @@ class SessionManager {
         if (!isset($_SESSION['initiated'])) {
             session_regenerate_id(true);
             $_SESSION['initiated'] = true;
+            $_SESSION['created_at'] = time();
         }
+
+        // Check session activity timeout
+        self::checkActivity();
+    }
+
+    /**
+     * Check and update last activity - auto logout on idle
+     */
+    private static function checkActivity(): void {
+        $idleTimeout = (int) getenv('SESSION_IDLE_TIMEOUT') ?: self::DEFAULT_IDLE_TIMEOUT;
+        $maxLifetime = (int) getenv('SESSION_LIFETIME') ?: self::DEFAULT_LIFETIME;
+        
+        $now = time();
+        
+        // Check idle timeout (no activity)
+        if (isset($_SESSION['last_activity'])) {
+            $idleTime = $now - $_SESSION['last_activity'];
+            if ($idleTime > $idleTimeout) {
+                self::destroy();
+                return;
+            }
+        }
+        
+        // Check absolute session lifetime
+        if (isset($_SESSION['created_at'])) {
+            $sessionAge = $now - $_SESSION['created_at'];
+            if ($sessionAge > $maxLifetime) {
+                self::destroy();
+                return;
+            }
+        }
+        
+        // Update last activity
+        $_SESSION['last_activity'] = $now;
+    }
+
+    /**
+     * Check if session is still valid (not expired)
+     */
+    public static function isValid(): bool {
+        if (!isset($_SESSION['user_id'])) {
+            return false;
+        }
+        
+        $idleTimeout = (int) getenv('SESSION_IDLE_TIMEOUT') ?: self::DEFAULT_IDLE_TIMEOUT;
+        $maxLifetime = (int) getenv('SESSION_LIFETIME') ?: self::DEFAULT_LIFETIME;
+        $now = time();
+        
+        // Check idle timeout
+        if (isset($_SESSION['last_activity'])) {
+            if (($now - $_SESSION['last_activity']) > $idleTimeout) {
+                return false;
+            }
+        }
+        
+        // Check max lifetime
+        if (isset($_SESSION['created_at'])) {
+            if (($now - $_SESSION['created_at']) > $maxLifetime) {
+                return false;
+            }
+        }
+        
+        return true;
+    }
+
+    /**
+     * Get remaining session time in seconds
+     */
+    public static function getRemainingTime(): int {
+        if (!isset($_SESSION['last_activity'])) {
+            return 0;
+        }
+        
+        $idleTimeout = (int) getenv('SESSION_IDLE_TIMEOUT') ?: self::DEFAULT_IDLE_TIMEOUT;
+        $remaining = $idleTimeout - (time() - $_SESSION['last_activity']);
+        
+        return max(0, $remaining);
     }
 
     /**
@@ -113,5 +193,42 @@ class SessionManager {
         if ($initiated) {
             $_SESSION['initiated'] = $initiated;
         }
+    }
+
+    /**
+     * Refresh user data from database (sync role changes)
+     */
+    public static function refreshUserData(array $userData): void {
+        if (isset($userData['id'])) {
+            self::set('user_id', $userData['id']);
+        }
+        if (isset($userData['username'])) {
+            self::set('username', $userData['username']);
+        }
+        if (isset($userData['email'])) {
+            self::set('email', $userData['email']);
+        }
+        if (isset($userData['rola'])) {
+            self::set('rola', $userData['rola']);
+        }
+        if (isset($userData['motyw'])) {
+            self::set('motyw', $userData['motyw']);
+        }
+    }
+
+    /**
+     * Get session info for debugging/display
+     */
+    public static function getSessionInfo(): array {
+        return [
+            'session_id' => session_id(),
+            'user_id' => self::get('user_id'),
+            'username' => self::get('username'),
+            'rola' => self::get('rola'),
+            'created_at' => self::get('created_at'),
+            'last_activity' => self::get('last_activity'),
+            'remaining_time' => self::getRemainingTime(),
+            'is_valid' => self::isValid(),
+        ];
     }
 }
