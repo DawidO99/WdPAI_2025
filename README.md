@@ -6,6 +6,66 @@ Aplikacja do planowania i śledzenia treningów siłowych. Projekt zaliczeniowy 
 
 ---
 
+## ✅ Checklista Wymagań
+
+### Technologie
+- [x] Docker + Docker Compose
+- [x] GIT (systematyczne commity)
+- [x] HTML5
+- [x] CSS (własne style, bez frameworków)
+- [x] JavaScript + Fetch API
+- [x] PHP obiektowy (bez frameworka)
+- [x] PostgreSQL
+
+### Architektura
+- [x] Wzorzec MVC (Controller → Service → Repository)
+- [x] Bezpieczeństwo (CSRF, bcrypt, prepared statements, XSS protection)
+- [x] Zasady SOLID (Single Responsibility w warstwach)
+
+### Design
+- [x] Responsywność (CSS media queries: 480px, 768px, 1024px)
+- [x] Estetyka (3 motywy: Light, Dark, ForWomen)
+
+### Funkcjonalności
+- [x] Rejestracja użytkowników
+- [x] Logowanie / wylogowanie
+- [x] Utrzymanie sesji (idle timeout, max lifetime)
+- [x] System ról (admin/user)
+- [x] Zarządzanie użytkownikami (panel admina)
+- [x] CRUD treningów
+- [x] Zapis sesji treningowych
+- [x] Statystyki i wykresy
+- [x] Pomiary ciała (BMI)
+- [x] Eksport danych (CSV, PDF)
+
+### Baza Danych
+- [x] Relacja 1:N (users → trainings, users → workouts)
+- [x] Relacja N:M (trainings ↔ exercises przez training_exercises)
+- [ ] Relacja 1:1 (opcjonalna - nie zaimplementowana)
+- [x] Minimum 2 widoki SQL (v_user_stats, v_exercise_progress, v_training_summary)
+- [x] Minimum 1 wyzwalacz (3 triggery)
+- [x] Minimum 1 funkcja (5 funkcji)
+- [x] Transakcje z poziomami izolacji
+- [x] JOINy (16+ zapytań)
+- [x] 3 postacie normalne
+- [x] Eksport SQL z danymi
+
+### Dokumentacja
+- [x] README.md
+- [x] Diagram ERD (PNG + źródło)
+- [x] Screeny aplikacji
+- [x] Architektura warstwowa
+- [x] Instrukcja uruchomienia
+- [x] .env.example
+- [x] Scenariusz testowy
+
+### Testy
+- [x] PHPUnit (3 testy jednostkowe)
+- [x] Testy integracyjne (curl/bash)
+- [x] Strony błędów (400, 401, 403, 404, 500)
+
+---
+
 ## 📋 Opis Projektu
 
 DevLift to nowoczesna aplikacja webowa wspierająca użytkowników w:
@@ -81,34 +141,100 @@ open http://localhost:8080
 ## 📁 Struktura Projektu
 
 ```
-devlift/
-├── docker/                 # Konfiguracja Docker
-│   ├── php/               # PHP-FPM
-│   ├── db/                # PostgreSQL
-│   └── nginx/             # Nginx
-├── public/                 # Pliki publiczne
-│   ├── views/             # Szablony HTML
-│   ├── styles/            # CSS
-│   └── scripts/           # JavaScript
-├── src/                    # Kod źródłowy PHP
-│   ├── Config/            # Konfiguracja
-│   ├── Controller/        # Kontrolery
-│   ├── Model/             # Modele
-│   ├── Repository/        # Repozytoria (SQL)
-│   ├── Service/           # Logika biznesowa
-│   ├── Middleware/        # Middleware
-│   ├── Exception/         # Wyjątki
-│   ├── Utils/             # Narzędzia
-│   └── Database/          # Skrypty SQL
-├── tests/                  # Testy
-│   ├── Unit/              # Testy jednostkowe
-│   └── Integration/       # Testy integracyjne
-├── logs/                   # Logi aplikacji
+WdPAI_2025/
+├── docker/                     # Konfiguracja Docker
+│   ├── php/Dockerfile
+│   ├── db/Dockerfile
+│   └── nginx/Dockerfile
+├── docs/                       # Dokumentacja
+│   └── screenshots/           # Screeny + ERD
+│       └── ERD.png            # Diagram ERD
+├── public/                     # Pliki publiczne
+│   ├── views/                 # HTML
+│   ├── styles/                # CSS
+│   └── scripts/               # JavaScript
+├── src/                        # Kod PHP
+│   ├── Config/                # Konfiguracja
+│   ├── Controller/            # Kontrolery (8)
+│   ├── Service/               # Serwisy (8)
+│   ├── Repository/            # Repozytoria (5)
+│   ├── Middleware/            # Auth, Role
+│   ├── Model/                 # Encje (6)
+│   ├── Exception/             # Wyjątki (5)
+│   ├── Utils/                 # Narzędzia
+│   └── Database/              # SQL (schema, views, triggers, functions)
+├── tests/                      # Testy
+│   ├── Unit/                  # PHPUnit
+│   └── integration_tests.sh   # Bash/curl
+├── scripts/                    # Skrypty pomocnicze
 ├── docker-compose.yaml
-├── composer.json
-├── phpunit.xml
+├── .env.example
 └── README.md
 ```
+
+---
+
+## 🏗️ Architektura Aplikacji
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                      FRONTEND (Browser)                      │
+│  ┌─────────┐  ┌─────────┐  ┌─────────┐  ┌─────────────────┐ │
+│  │  HTML5  │  │   CSS   │  │   JS    │  │   Fetch API     │ │
+│  └─────────┘  └─────────┘  └─────────┘  └─────────────────┘ │
+└─────────────────────────────────────────────────────────────┘
+                              │
+                              ▼ HTTP/JSON
+┌─────────────────────────────────────────────────────────────┐
+│                         NGINX                                │
+│                    (Reverse Proxy)                           │
+└─────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────┐
+│                      BACKEND (PHP-FPM)                       │
+│  ┌──────────────────────────────────────────────────────┐   │
+│  │                    ROUTING LAYER                      │   │
+│  │                     (routing.php)                     │   │
+│  └──────────────────────────────────────────────────────┘   │
+│                              │                               │
+│  ┌──────────────────────────────────────────────────────┐   │
+│  │                   MIDDLEWARE LAYER                    │   │
+│  │         AuthMiddleware  │  RoleMiddleware             │   │
+│  └──────────────────────────────────────────────────────┘   │
+│                              │                               │
+│  ┌──────────────────────────────────────────────────────┐   │
+│  │                   CONTROLLER LAYER                    │   │
+│  │   Auth │ Training │ Workout │ Stats │ Admin │ Export  │   │
+│  └──────────────────────────────────────────────────────┘   │
+│                              │                               │
+│  ┌──────────────────────────────────────────────────────┐   │
+│  │                    SERVICE LAYER                      │   │
+│  │   AuthService │ TrainingService │ WorkoutService      │   │
+│  └──────────────────────────────────────────────────────┘   │
+│                              │                               │
+│  ┌──────────────────────────────────────────────────────┐   │
+│  │                   REPOSITORY LAYER                    │   │
+│  │  UserRepo │ TrainingRepo │ WorkoutRepo │ ExerciseRepo │   │
+│  └──────────────────────────────────────────────────────┘   │
+└─────────────────────────────────────────────────────────────┘
+                              │
+                              ▼ SQL/PDO
+┌─────────────────────────────────────────────────────────────┐
+│                      PostgreSQL                              │
+│  ┌─────────┐  ┌─────────┐  ┌─────────┐  ┌─────────────────┐ │
+│  │ Tables  │  │  Views  │  │Triggers │  │   Functions     │ │
+│  └─────────┘  └─────────┘  └─────────┘  └─────────────────┘ │
+└─────────────────────────────────────────────────────────────┘
+```
+
+### Warstwy aplikacji:
+1. **Routing** - mapowanie URL → Controller
+2. **Middleware** - autentykacja, autoryzacja
+3. **Controller** - obsługa HTTP, walidacja
+4. **Service** - logika biznesowa
+5. **Repository** - dostęp do bazy danych
+6. **Model** - encje danych
 
 ---
 
@@ -116,23 +242,20 @@ devlift/
 
 ### Diagram ERD
 
-```
-┌─────────────┐     ┌──────────────────┐     ┌─────────────┐
-│   users     │────<│ workout_sessions │>────│  trainings  │
-└─────────────┘     └──────────────────┘     └─────────────┘
-       │                    │                      │
-       │                    │                      │
-       ▼                    ▼                      ▼
-┌─────────────┐     ┌──────────────────┐     ┌─────────────┐
-│body_measure │     │workout_exercises │     │training_exer│
-└─────────────┘     └──────────────────┘     └─────────────┘
-                           │                      │
-                           │                      │
-                           ▼                      ▼
-                    ┌─────────────┐         ┌─────────────┐
-                    │  exercises  │<────────│  (N:N)      │
-                    └─────────────┘         └─────────────┘
-```
+![Diagram ERD](docs/screenshots/ERD.png)
+
+### Tabele
+
+| Tabela | Opis | Relacje |
+|--------|------|---------|
+| `users` | Użytkownicy | 1:N → workout_sessions, body_measurements |
+| `trainings` | Szablony treningów | N:N → exercises (przez training_exercises) |
+| `exercises` | Ćwiczenia | N:N → trainings, workout_sessions |
+| `workout_sessions` | Sesje treningowe | N:1 → users, N:N → exercises |
+| `workout_exercises` | Ćwiczenia w sesji | N:1 → workout_sessions, exercises |
+| `training_exercises` | Ćwiczenia w szablonie | N:1 → trainings, exercises |
+| `body_measurements` | Pomiary ciała | N:1 → users |
+| `training_commits` | Historia zmian | Audit log |
 
 ### Widoki SQL
 
@@ -161,6 +284,19 @@ devlift/
 
 ---
 
+## 📸 Zrzuty Ekranu
+
+Screenshots znajdują się w folderze [docs/screenshots/](docs/screenshots/):
+
+1. **Strona logowania** - `login.png`
+2. **Dashboard użytkownika** - `dashboard.png`
+3. **Lista treningów** - `trainings.png`
+4. **Sesja treningowa** - `workout.png`
+5. **Panel administracyjny** - `admin.png`
+6. **Statystyki** - `stats.png`
+
+---
+
 ## 🧪 Testowanie
 
 ### Unit Tests (PHPUnit)
@@ -183,6 +319,55 @@ chmod +x tests/integration_tests.sh
 ### Scenariusze manualne
 
 Zobacz [tests/TESTING.md](tests/TESTING.md)
+
+### Scenariusze testowe SQL
+
+#### Widoki
+```sql
+-- v_user_stats: statystyki użytkownika
+SELECT * FROM v_user_stats WHERE user_id = 1;
+
+-- v_exercise_progress: progres ćwiczeń
+SELECT * FROM v_exercise_progress WHERE user_id = 1 ORDER BY max_weight DESC;
+
+-- v_training_summary: podsumowanie treningów
+SELECT * FROM v_training_summary;
+```
+
+#### Triggery
+```sql
+-- trg_update_user_after_workout: aktualizacja timestamps
+INSERT INTO workout_sessions (user_id, date, notes) VALUES (1, NOW(), 'Test');
+SELECT updated_at FROM users WHERE id = 1; -- zmienione
+
+-- trg_validate_workout_exercise: walidacja
+INSERT INTO workout_exercises (workout_session_id, exercise_id, sets, reps, weight)
+VALUES (1, 1, -1, 10, 50); -- BŁĄD: sets musi być > 0
+```
+
+#### Funkcje
+```sql
+-- fn_calculate_volume: oblicz objętość
+SELECT fn_calculate_volume(4, 100.0, 8); -- = 3200
+
+-- fn_get_user_total_volume: całkowita objętość
+SELECT fn_get_user_total_volume(1);
+
+-- fn_calculate_bmi: oblicz BMI
+SELECT fn_calculate_bmi(80.0, 180); -- = 24.69
+
+-- fn_get_user_workout_streak: streak dni
+SELECT fn_get_user_workout_streak(1);
+```
+
+#### Transakcje
+```sql
+-- Przykład transakcji z izolacją
+BEGIN;
+SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+-- operacje...
+COMMIT;
+```
 
 ---
 
