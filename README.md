@@ -288,12 +288,31 @@ WdPAI_2025/
 
 Screenshots znajdują się w folderze [docs/screenshots/](docs/screenshots/):
 
-1. **Strona logowania** - `login.png`
-2. **Dashboard użytkownika** - `dashboard.png`
-3. **Lista treningów** - `trainings.png`
-4. **Sesja treningowa** - `workout.png`
-5. **Panel administracyjny** - `admin.png`
-6. **Statystyki** - `stats.png`
+### Autoryzacja
+- **Logowanie** - `login.png`
+- **Rejestracja** - `register.png`
+
+### Dashboard użytkownika
+- **Dashboard główny** - `dashboard.png`, `dashboard2.png`
+- **Dodawanie treningu** - `AddTraining.png`
+- **Dodawanie wagi** - `AddWeight.png`
+- **Lista ćwiczeń** - `Exercices.png`
+- **Statystyki** - `Stats.png`
+- **Eksport danych** - `Export.png`
+- **Raport** - `Raport.png`, `RaportPrint.png`
+
+### Motywy
+- **Motyw kobiecy** - `ForWomen.png`
+- **Motyw jasny** - `White.png`
+
+### Panel administratora
+- **Dashboard admina** - `AdminDashboard.png`
+- **Zarządzanie użytkownikami** - `AdminPanelUsers.png`
+- **Zarządzanie ćwiczeniami** - `AdminPanelExercices.png`
+- **Statystyki systemowe** - `AdminPanelStats.png`
+
+### Baza danych
+- **Diagram ERD** - `ERD.png`
 
 ---
 
