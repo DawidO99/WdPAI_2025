@@ -2,12 +2,12 @@
 -- SEED DATA FOR DEVLIFT
 -- IT-themed exercises and training plans
 -- ====================================
--- Password for admin: admin123@A
+-- Password for admin: admin123
 
--- Insert admin user
+-- Insert admin user (bcrypt hash for 'admin123')
 INSERT INTO users (username, password, email, imie, nazwisko, waga, wzrost, wiek, plec, cel, rola, motyw, created_at, updated_at)
 VALUES
-    ('admin', '$argon2id$v=19$m=19456,t=2,p=1$WkN4dWZoRVlEWnJ5TTg3OA$PzKXJz6FkI+E7hOlNpnfuXYEGa8J3jVTIVz2oW2ZPFM', 'admin@devlift.local', 'Admin', 'System', 80.5, 180, 30, 'M', 'administration', 'admin', 'dark', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+    ('admin', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'admin@devlift.local', 'Admin', 'System', 80.5, 180, 30, 'M', 'administration', 'admin', 'dark', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 -- ====================================
 -- IT-THEMED EXERCISES (31 exercises)
@@ -127,3 +127,11 @@ INSERT INTO training_exercises (training_id, exercise_id, kolejnosc, series_domy
 (5, 31, 4, 3, 0, 15),  -- catch(legRaise)
 (5, 1, 5, 3, 0, 15),   -- git push-ups
 (5, 10, 6, 2, 40, 15); -- while(squat)
+
+-- ====================================
+-- GRANT PERMISSIONS TO devlift_user
+-- Must be at the end after all tables are created
+-- ====================================
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO devlift_user;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO devlift_user;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO devlift_user;
