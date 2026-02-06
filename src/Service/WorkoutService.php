@@ -27,7 +27,9 @@ class WorkoutService extends BaseService {
             if (!$training) {
                 throw new \Exception("Training plan not found");
             }
-            if ($training['user_id'] != $userId) {
+            // Allow if user owns the training OR if it's a public template
+            $isTemplate = isset($training['is_template']) && $training['is_template'];
+            if ($training['user_id'] != $userId && !$isTemplate) {
                 throw new \Exception("Unauthorized");
             }
         }
@@ -117,7 +119,7 @@ class WorkoutService extends BaseService {
     /**
      * Update workout exercise
      */
-    public function updateExercise(int $exerciseId, int $userId, int $sessionId, int $series, float $weight, int $reps): bool {
+    public function updateExercise(int $exerciseId, int $userId, int $sessionId, int $series, float $weight, int $reps, ?int $kolejnosc = null): bool {
         // Validate session ownership
         if (!$this->repository->userOwnsSession($sessionId, $userId)) {
             throw new \Exception("Unauthorized");
@@ -140,7 +142,7 @@ class WorkoutService extends BaseService {
             throw new \Exception("Reps must be between 1 and 1000");
         }
 
-        return $this->repository->updateExercise($exerciseId, $series, $weight, $reps);
+        return $this->repository->updateExercise($exerciseId, $series, $weight, $reps, $kolejnosc);
     }
 
     /**

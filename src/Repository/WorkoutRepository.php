@@ -73,8 +73,9 @@ class WorkoutRepository extends BaseRepository {
                         'series', we.serie,
                         'weight', we.ciezar,
                         'reps', we.powtorzenia,
+                        'kolejnosc', we.kolejnosc,
                         'volume', fn_calculate_volume(we.serie, we.ciezar, we.powtorzenia)
-                    ) ORDER BY we.id
+                    ) ORDER BY we.kolejnosc, we.id
                 ) FILTER (WHERE we.id IS NOT NULL) as exercises
             FROM {$this->table} ws
             LEFT JOIN workout_exercises we ON ws.id = we.session_id
@@ -140,13 +141,21 @@ class WorkoutRepository extends BaseRepository {
     /**
      * Update workout exercise
      */
-    public function updateExercise(int $exerciseId, int $series, float $weight, int $reps): bool {
-        $query = "UPDATE workout_exercises SET serie = :series, ciezar = :weight, powtorzenia = :reps WHERE id = :id";
+    public function updateExercise(int $exerciseId, int $series, float $weight, int $reps, ?int $kolejnosc = null): bool {
+        $query = "UPDATE workout_exercises SET serie = :series, ciezar = :weight, powtorzenia = :reps";
+        if ($kolejnosc !== null) {
+            $query .= ", kolejnosc = :kolejnosc";
+        }
+        $query .= " WHERE id = :id";
+        
         $stmt = $this->db->prepare($query);
         $stmt->bindValue(':id', $exerciseId, \PDO::PARAM_INT);
         $stmt->bindValue(':series', $series, \PDO::PARAM_INT);
         $stmt->bindValue(':weight', $weight);
         $stmt->bindValue(':reps', $reps, \PDO::PARAM_INT);
+        if ($kolejnosc !== null) {
+            $stmt->bindValue(':kolejnosc', $kolejnosc, \PDO::PARAM_INT);
+        }
 
         return $stmt->execute();
     }

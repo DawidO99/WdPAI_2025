@@ -87,6 +87,7 @@ CREATE TABLE IF NOT EXISTS workout_exercises (
     serie INT NOT NULL,
     ciezar FLOAT NOT NULL,
     powtorzenia INT NOT NULL,
+    kolejnosc INT DEFAULT 0,
     notatka TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

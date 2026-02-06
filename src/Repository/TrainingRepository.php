@@ -12,9 +12,9 @@ class TrainingRepository extends BaseRepository {
         $query = "SELECT t.*, COUNT(te.id) as exercise_count 
                   FROM {$this->table} t
                   LEFT JOIN training_exercises te ON t.id = te.training_id
-                  WHERE t.user_id = :user_id 
+                  WHERE t.user_id = :user_id OR t.is_template = true
                   GROUP BY t.id
-                  ORDER BY t.created_at DESC";
+                  ORDER BY t.is_template DESC, t.created_at DESC";
         
         if ($limit) {
             $query .= " LIMIT :limit OFFSET :offset";

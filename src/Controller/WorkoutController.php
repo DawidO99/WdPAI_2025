@@ -105,8 +105,9 @@ class WorkoutController extends BaseController {
 
         try {
             $data = $this->getJsonBody();
+            $kolejnosc = isset($data['kolejnosc']) ? (int)$data['kolejnosc'] : null;
             $this->service->updateExercise($exerciseId, $userId, $id,
-                (int)$data['series'], (float)$data['weight'], (int)$data['reps']);
+                (int)$data['series'], (float)$data['weight'], (int)$data['reps'], $kolejnosc);
             $this->success(['message' => 'Updated']);
         } catch (\Exception $e) {
             $this->error($e->getMessage(), ($e->getMessage() === 'Unauthorized' ? 403 : 400));

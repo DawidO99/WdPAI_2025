@@ -65,6 +65,14 @@ INSERT INTO exercises (nazwa, opis, kategoria, typ) VALUES
 ('await twist', 'Skręty rosyjskie', 'core', 'isolation'),
 ('catch(legRaise)', 'Unoszenie nóg w zwisie', 'core', 'isolation');
 
+-- CARDIO
+INSERT INTO exercises (nazwa, opis, kategoria, typ) VALUES
+('while(true) { run }', 'Bieganie na bieżni', 'cardio', 'compound'),
+('async sprint()', 'Interwały sprintowe', 'cardio', 'compound'),
+('npm run bike', 'Rower stacjonarny', 'cardio', 'compound'),
+('setInterval(jump)', 'Skakanka', 'cardio', 'compound'),
+('forEach(burpee)', 'Burpees', 'cardio', 'compound');
+
 -- ====================================
 -- TRAINING TEMPLATES (Gotowe plany)
 -- ====================================

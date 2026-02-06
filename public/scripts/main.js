@@ -795,7 +795,7 @@ async function saveEditTraining() {
             body: JSON.stringify({ nazwa, opis })
         });
         
-        // 2. Process exercises
+        // 2. Process exercises - update ALL existing exercises (for order changes)
         for (let i = 0; i < editTrainingExercises.length; i++) {
             const ex = editTrainingExercises[i];
             
@@ -811,8 +811,8 @@ async function saveEditTraining() {
                         powtorzenia_domyslne: ex.default_reps
                     })
                 });
-            } else if (ex.modified && ex.id) {
-                // Update existing exercise
+            } else if (ex.id) {
+                // Update existing exercise (always update to save order changes)
                 await apiCall(`/api/trainings/${trainingId}/exercises/${ex.id}`, {
                     method: 'PUT',
                     body: JSON.stringify({
@@ -921,7 +921,28 @@ function moveExerciseInWorkout(index, direction) {
     currentWorkoutExercises[newIndex] = temp;
     
     updateViewWorkoutExercisesList();
-    // Note: Order is visual only for workouts, not saved to DB
+    
+    // Save order to server
+    saveWorkoutExercisesOrder();
+}
+
+async function saveWorkoutExercisesOrder() {
+    try {
+        for (let i = 0; i < currentWorkoutExercises.length; i++) {
+            const ex = currentWorkoutExercises[i];
+            await apiCall(`/api/workouts/${currentWorkoutId}/exercises/${ex.id}`, {
+                method: 'PUT',
+                body: JSON.stringify({
+                    series: ex.series || ex.serie || 3,
+                    weight: ex.weight || ex.ciezar || 0,
+                    reps: ex.reps || ex.powtorzenia || 10,
+                    kolejnosc: i + 1
+                })
+            });
+        }
+    } catch (error) {
+        console.error('Error saving order:', error);
+    }
 }
 
 async function updateWorkoutExerciseParam(index, param, value) {

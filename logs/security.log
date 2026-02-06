@@ -88,3 +88,7 @@
 [2026-02-06 15:55:28] [info] [login_success] User: admin (IP: 172.18.0.1, User: admin)
 [2026-02-06 15:58:01] [warning] [login_failed] User: user (IP: 172.18.0.1, User: guest)
 [2026-02-06 15:58:52] [info] [login_success] User: user (IP: 172.18.0.1, User: user)
+[2026-02-06 17:07:09] [warning] [login_failed] User: admin (IP: 172.18.0.1, User: guest)
+[2026-02-06 17:07:14] [info] [login_success] User: admin (IP: 172.18.0.1, User: admin)
+[2026-02-06 17:07:24] [info] [login_success] User: user (IP: 172.18.0.1, User: user)
+[2026-02-06 17:18:12] [info] [login_success] User: user (IP: 172.18.0.1, User: user)
