@@ -106,3 +106,38 @@
 [2026-02-06 17:15:58] [ERROR] [2026-02-06 17:15:58] Warning: Undefined array key "weight" in /app/src/Controller/WorkoutController.php on line 110
 [2026-02-06 17:15:58] [ERROR] [2026-02-06 17:15:58] Warning: http_response_code(): Cannot set response code - headers already sent (output started at /app/src/Controller/WorkoutController.php:110) in /app/src/Controller/BaseController.php on line 16
 [2026-02-06 17:15:58] [ERROR] [2026-02-06 17:15:58] Warning: Cannot modify header information - headers already sent by (output started at /app/src/Controller/WorkoutController.php:110) in /app/src/Controller/BaseController.php on line 17
+[2026-02-06 17:49:09] [EXCEPTION] [2026-02-06 17:49:09] TypeError: App\Service\AuthService::getCurrentUser(): Return value must be of type ?array, false returned in /app/src/Service/AuthService.php:123
+#0 /app/src/Controller/AuthController.php(167): App\Service\AuthService->getCurrentUser()
+#1 /app/routing.php(280): App\Controller\AuthController->dashboard()
+#2 /app/routing.php(308): routing::{closure}(Array)
+#3 /app/routing.php(279): routing::route('GET', '/dashboard', 'GET', '/dashboard$', Object(Closure))
+#4 /app/index.php(16): routing::run('/dashboard')
+#5 {main}
+[2026-02-06 17:49:24] [EXCEPTION] [2026-02-06 17:49:24] TypeError: App\Service\AuthService::getCurrentUser(): Return value must be of type ?array, false returned in /app/src/Service/AuthService.php:123
+#0 /app/src/Controller/AuthController.php(167): App\Service\AuthService->getCurrentUser()
+#1 /app/routing.php(280): App\Controller\AuthController->dashboard()
+#2 /app/routing.php(308): routing::{closure}(Array)
+#3 /app/routing.php(279): routing::route('GET', '/dashboard', 'GET', '/dashboard$', Object(Closure))
+#4 /app/index.php(16): routing::run('/dashboard')
+#5 {main}
+[2026-02-06 17:49:27] [EXCEPTION] [2026-02-06 17:49:27] TypeError: App\Service\AuthService::getCurrentUser(): Return value must be of type ?array, false returned in /app/src/Service/AuthService.php:123
+#0 /app/src/Controller/AuthController.php(167): App\Service\AuthService->getCurrentUser()
+#1 /app/routing.php(280): App\Controller\AuthController->dashboard()
+#2 /app/routing.php(308): routing::{closure}(Array)
+#3 /app/routing.php(279): routing::route('GET', '/dashboard', 'GET', '/dashboard$', Object(Closure))
+#4 /app/index.php(16): routing::run('/dashboard')
+#5 {main}
+[2026-02-06 17:49:31] [EXCEPTION] [2026-02-06 17:49:31] TypeError: App\Service\AuthService::getCurrentUser(): Return value must be of type ?array, false returned in /app/src/Service/AuthService.php:123
+#0 /app/src/Controller/AuthController.php(167): App\Service\AuthService->getCurrentUser()
+#1 /app/routing.php(280): App\Controller\AuthController->dashboard()
+#2 /app/routing.php(308): routing::{closure}(Array)
+#3 /app/routing.php(279): routing::route('GET', '/dashboard', 'GET', '/dashboard$', Object(Closure))
+#4 /app/index.php(16): routing::run('/dashboard')
+#5 {main}
+[2026-02-06 17:49:58] [EXCEPTION] [2026-02-06 17:49:58] TypeError: App\Service\AuthService::getCurrentUser(): Return value must be of type ?array, false returned in /app/src/Service/AuthService.php:123
+#0 /app/src/Controller/AuthController.php(167): App\Service\AuthService->getCurrentUser()
+#1 /app/routing.php(280): App\Controller\AuthController->dashboard()
+#2 /app/routing.php(308): routing::{closure}(Array)
+#3 /app/routing.php(279): routing::route('GET', '/dashboard', 'GET', '/dashboard$', Object(Closure))
+#4 /app/index.php(16): routing::run('/dashboard')
+#5 {main}
